@@ -1,7 +1,13 @@
 import Colomns from '../coloms/Colomns'
 import type { Issue } from '../../types/issue'
-import { useState } from 'react'
+import type { Sprint } from '../../types/sprint'
+import { useEffect, useState } from 'react'
+import { Button, Empty } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
 import IssueCard from '../createissue/IssueCard'
+import CreateSprint from '../../pages/CreateSprint'
+import { getSprints } from '../../api/sprint.api'
+import useMe from '../../hooks/useMe'
 
 type Status = 'To Do' | 'In Progress' | 'In Review' | 'Done'
 
@@ -13,6 +19,12 @@ interface HomeProps {
   ) => Promise<void>
   remove: (id: string) => Promise<void>
   fetchIssue: () => Promise<void>
+  filters: {
+    epic: string
+    priority: string
+    type: string
+    sprint: string
+  }
 }
 
 const Home = ({
@@ -20,9 +32,52 @@ const Home = ({
   updateStatus,
   remove,
   fetchIssue,
+  filters,
 }: HomeProps) => {
   const [open, setOpen] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
+  const [sprints, setSprints] = useState<Sprint[]>([])
+  const [showCreateSprint, setShowCreateSprint] = useState(false)
+
+  const { role } = useMe()
+
+  const loadSprints = async () => {
+    try {
+      const data = await getSprints()
+      setSprints(data)
+    } catch (error) {
+      console.error('GET SPRINTS ERROR:', error)
+    }
+  }
+
+  useEffect(() => {
+    loadSprints()
+  }, [])
+
+  const filteredIssues = issues.filter((issue) => {
+    const epicMatch =
+      !filters.epic || issue.epic === filters.epic
+
+    const priorityMatch =
+      !filters.priority ||
+      issue.priority === filters.priority
+
+    const typeMatch =
+      !filters.type || issue.type === filters.type
+
+    const sprintMatch =
+      !filters.sprint ||
+      (typeof issue.sprint === 'string'
+        ? issue.sprint === filters.sprint
+        : issue.sprint?._id === filters.sprint)
+
+    return (
+      epicMatch &&
+      priorityMatch &&
+      typeMatch &&
+      sprintMatch
+    )
+  })
 
   const selectedIssue = issues.find(
     (issue) => issue._id === editId
@@ -40,13 +95,55 @@ const Home = ({
     setOpen(true)
   }
 
+  if (sprints.length === 0) {
+    return (
+      <>
+        <div
+          style={{
+            minHeight: 500,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Empty
+            description={
+              role === 'admin'
+                ? 'No sprint available'
+                : 'No sprint assigned to you'
+            }
+          >
+            {role === 'admin' && (
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => setShowCreateSprint(true)}
+              >
+                Create Sprint
+              </Button>
+            )}
+          </Empty>
+        </div>
+
+        <CreateSprint
+          open={showCreateSprint}
+          onClose={() => setShowCreateSprint(false)}
+          onCreated={async (newSprint) => {
+            setSprints([newSprint])
+            setShowCreateSprint(false)
+          }}
+        />
+      </>
+    )
+  }
+
   return (
     <>
       <div className="grid grid-cols-4 gap-6 p-6">
         <Colomns
           head="To Do"
           status="To Do"
-          cards={issues}
+          cards={filteredIssues}
           onDrop={handleDrop}
           remove={remove}
           onEdit={handleEdit}
@@ -55,7 +152,7 @@ const Home = ({
         <Colomns
           head="In Progress"
           status="In Progress"
-          cards={issues}
+          cards={filteredIssues}
           onDrop={handleDrop}
           remove={remove}
           onEdit={handleEdit}
@@ -64,7 +161,7 @@ const Home = ({
         <Colomns
           head="In Review"
           status="In Review"
-          cards={issues}
+          cards={filteredIssues}
           onDrop={handleDrop}
           remove={remove}
           onEdit={handleEdit}
@@ -73,7 +170,7 @@ const Home = ({
         <Colomns
           head="Done"
           status="Done"
-          cards={issues}
+          cards={filteredIssues}
           onDrop={handleDrop}
           remove={remove}
           onEdit={handleEdit}

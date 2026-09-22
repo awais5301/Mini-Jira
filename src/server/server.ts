@@ -7,6 +7,7 @@ import userRutes from './routes/user.route.js'
 import commentRoutes from './routes/comments.route.js'
 import 'dotenv/config'
 import adminRoutes from './routes/admin.route.js'
+import SprintRouter from './routes/sprint.route.js'
 const app = express();
 app.use(cors())
 app.use(express.json())
@@ -23,6 +24,8 @@ app.use('/api/users', userRutes)
 app.use('/api', adminRoutes)
 app.use('/api' , commentRoutes)
 
+
+app.use('/api/sprint', SprintRouter)
 
 app.listen(3000, () => {
     console.log("server running")

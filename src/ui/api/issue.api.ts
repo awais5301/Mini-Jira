@@ -24,7 +24,13 @@ const updateIssue = async (
     body: JSON.stringify(data),
   })
 }
+ const searchIssue = async (search: string) => {
+  const res = await apiClient(
+    `/issues/search?q=${encodeURIComponent(search)}`
+  )
 
+  return res
+}
 const updateIssueStatus = async (
   id: string,
   status: 'To Do' | 'In Progress' | 'In Review' | 'Done'
@@ -86,5 +92,6 @@ export {
   updateIssueStatus,
   createIssue,
   deleteIssue,
-  getIssueById
+  getIssueById,
+  searchIssue
 }

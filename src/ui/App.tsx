@@ -1,9 +1,7 @@
+import { useState } from 'react'
 import Headings from './components/home/headings'
 import Home from './components/home/Home'
-
-
 import useIssue from './hooks/useIssues'
-
 
 const App = () => {
   const {
@@ -13,14 +11,27 @@ const App = () => {
     remove,
   } = useIssue()
 
+  const [filters, setFilters] = useState({
+    epic: '',
+    priority: '',
+    type: '',
+    sprint: '',
+  })
+
   return (
     <div>
-      <Headings onCreated={fetchIssues} />
+      <Headings
+        onCreated={fetchIssues}
+        filters={filters}
+        setFilters={setFilters}
+      />
+
       <Home
         issues={issues}
         updateStatus={updateStatus}
         remove={remove}
         fetchIssue={fetchIssues}
+        filters={filters}
       />
     </div>
   )

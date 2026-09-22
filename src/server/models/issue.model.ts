@@ -48,6 +48,11 @@ const issueSchema = new mongoose.Schema({
     ref: "User",
     required: true,
   },
+  sprint: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Sprint",
+    default: null,
+  },
 });
 
 const Issue = mongoose.model("Issue", issueSchema);

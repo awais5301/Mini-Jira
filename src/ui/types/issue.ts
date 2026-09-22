@@ -1,5 +1,3 @@
-import type { StringExpressionOperator } from "mongoose"
-
 export interface Issue {
   key: string
   _id: string
@@ -9,19 +7,27 @@ export interface Issue {
   type: 'Task' | 'Story' | 'Bug'
   storyPoints: number
   priority: 'Low' | 'Medium' | 'High'
+
   assignee: string | {
-      Avatar: StringExpressionOperator
-      _id: string
-      Username: string
-      Email: string
-      role: string
-    }
-  createdBy: string | {
-    Avatar: StringExpressionOperator
-      _id: string
-      Username: string
-      Email: string
-      role: string
+    Avatar: string
+    _id: string
+    Username: string
+    Email: string
+    role: string
   }
+
+  createdBy: string | {
+    Avatar: string
+    _id: string
+    Username: string
+    Email: string
+    role: string
+  }
+
   epic: string
+
+  sprint: string | {
+    _id: string
+    name: string
+  }
 }

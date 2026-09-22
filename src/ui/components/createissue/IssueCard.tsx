@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   Button,
@@ -12,11 +12,10 @@ import {
 import useStatus from '../../hooks/useStatus'
 import useUsers from '../../hooks/useUsers'
 import useMe from '../../hooks/useMe'
-
 import type { Issue } from '../../types/issue'
-
+import type { Sprint } from '../../types/sprint'
 import { createIssue, updateIssue } from '../../api/issue.api'
-
+import { getSprints } from '../../api/sprint.api'
 import ErrorMessage from '../errors/ErrorMeassage'
 
 const { Text } = Typography
@@ -40,7 +39,6 @@ const IssueCard = ({
   const { role } = useMe()
 
   const initialStatus = editIssue?.status ?? 'To Do'
-
   const { status, changeState } = useStatus(initialStatus)
 
   const [title, setTitle] = useState(
@@ -82,7 +80,37 @@ const IssueCard = ({
     editIssue?.epic ?? 'Ticket Experience'
   )
 
+  const [sprints, setSprints] = useState<Sprint[]>([])
+
+  const [sprint, setSprint] = useState<string | null>(() => {
+    if (typeof editIssue?.sprint === 'string') {
+      return editIssue.sprint
+    }
+
+    if (
+      editIssue?.sprint &&
+      typeof editIssue.sprint === 'object'
+    ) {
+      return editIssue.sprint._id ?? null
+    }
+
+    return null
+  })
+
   const editId = editIssue?._id ?? null
+
+  useEffect(() => {
+    const loadSprints = async () => {
+      try {
+        const data = await getSprints()
+        setSprints(data)
+      } catch (error) {
+        console.error('GET SPRINTS ERROR:', error)
+      }
+    }
+
+    loadSprints()
+  }, [])
 
   const userlist = () => {
     return [
@@ -115,6 +143,7 @@ const IssueCard = ({
       priority,
       assignee: assignee ?? 'unassigned',
       epic,
+      sprint: sprint ?? null,
     }
 
     try {
@@ -593,6 +622,32 @@ const IssueCard = ({
                 ]}
               />
             </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <Text strong>Sprint</Text>
+
+            <Select
+              allowClear
+              placeholder="Select sprint"
+              value={sprint ?? undefined}
+              onChange={(value) => {
+                setSprint(value ?? null)
+              }}
+              style={{
+                width: '100%',
+              }}
+              options={sprints.map((item) => ({
+                value: item._id,
+                label: item.name,
+              }))}
+            />
           </div>
         </div>
 
