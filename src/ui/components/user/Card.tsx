@@ -16,11 +16,12 @@ import {
 import { useNavigate } from '@tanstack/react-router'
 
 const Card = () => {
-  const { avatar, username, Email } = useMe()
+  const { avatar, username, Email , clearUser} = useMe()
   const navigate = useNavigate()
 
    const handleLogout = () => {
     localStorage.removeItem("token")
+    clearUser()
     navigate({ to: "/" })
   }
 

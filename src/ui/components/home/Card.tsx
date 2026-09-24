@@ -1,9 +1,23 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
 import { EditOutlined, EyeOutlined } from "@ant-design/icons";
-import { Avatar, Button, Card as AntCard, Space, Tag, Typography } from "antd";
+
+import {
+  Avatar,
+  Button,
+  Card as AntCard,
+  Space,
+  Tag,
+  Typography,
+} from "antd";
 
 import useMe from "../../hooks/useMe";
-import {  useNavigate } from "@tanstack/react-router";
+
+import { useNavigate } from "@tanstack/react-router";
+
+import type { Sprint } from "../../types/sprint";
+
+import { getSprints } from "../../api/sprint.api";
 
 const { Text, Paragraph } = Typography;
 
@@ -16,6 +30,8 @@ interface Props {
   status: string;
   priority: string;
   onEdit: (id: string) => void;
+  sprint?: string;
+  currentSprint?: string;
 }
 
 const getRandomColor = () => {
@@ -33,33 +49,61 @@ const Card = ({
   priority,
   Issuekey,
   onEdit,
+  sprint,
+  currentSprint,
 }: Props) => {
- 
+  const [sprints, setSprints] = useState<Sprint[]>([]);
+
+  const loadSprints = async () => {
+    try {
+      const data = await getSprints();
+      setSprints(data);
+    } catch (error) {
+      console.error("GET SPRINTS ERROR:", error);
+    }
+  };
+
+  useEffect(() => {
+    loadSprints();
+  }, []);
+
   const [isDragging, setIsDragging] = useState(false);
   const [color] = useState(getRandomColor);
+
   const navigate = useNavigate();
 
   const priorityColor =
-    priority === "High" ? "red" : priority === "Medium" ? "orange" : "green";
-  const { role } = useMe();
-  const { avatar, username } = useMe();
+    priority === "High"
+      ? "red"
+      : priority === "Medium"
+        ? "orange"
+        : "green";
 
-const avText = () => {
-  if (!username) {
-    return ''
-  }
+  const { role, avatar, username } = useMe();
 
-  const parts = username.trim().split(/\s+/)
+  const avText = () => {
+    if (!username) {
+      return "";
+    }
 
-  if (parts.length === 1) {
-    return parts[0].charAt(0).toUpperCase()
-  }
+    const parts = username.trim().split(/\s+/);
 
-  return (
-    parts[0].charAt(0) +
-    parts[parts.length - 1].charAt(0)
-  ).toUpperCase()
-}
+    if (parts.length === 1) {
+      return parts[0].charAt(0).toUpperCase();
+    }
+
+    return (
+      parts[0].charAt(0) +
+      parts[parts.length - 1].charAt(0)
+    ).toUpperCase();
+  };
+
+  const sprintName = sprints.find(
+    (item) => item._id === sprint
+  )?.name;
+
+  const showSprintName =
+    sprintName && sprint !== currentSprint;
 
   return (
     <AntCard
@@ -117,35 +161,33 @@ const avText = () => {
           >
             {Issuekey}
           </Text>
+
           {role === "admin" ? (
-
             <div>
-            <Button
-              type="text"
-              onClick={() => onEdit(id)}
-              icon={<EditOutlined />}
-              style={{
-                padding: 4,
-              }}
-            />
+              <Button
+                type="text"
+                onClick={() => onEdit(id)}
+                icon={<EditOutlined />}
+                style={{
+                  padding: 4,
+                }}
+              />
 
-            <Button
-              type="text"
-              onClick={() => {
-                navigate({
-                  to: "/ticketdetails/$id",
-                  params: {
-                    id,
-                  },
-                });
-
-                
-              }}
-              icon={<EyeOutlined />}
-              style={{
-                padding: 4,
-              }}
-            />
+              <Button
+                type="text"
+                onClick={() => {
+                  navigate({
+                    to: "/ticketdetails/$id",
+                    params: {
+                      id,
+                    },
+                  });
+                }}
+                icon={<EyeOutlined />}
+                style={{
+                  padding: 4,
+                }}
+              />
             </div>
           ) : (
             <Button
@@ -189,6 +231,28 @@ const avText = () => {
         >
           {description}
         </Paragraph>
+
+        {showSprintName && (
+          <div className="flex gap-2 items-center">
+          <Text
+            type="secondary"
+            className="font-bold"
+            style={{
+              fontSize: 12,
+            }}
+          >
+            Sprint
+          </Text>
+          <Text
+            type="secondary"
+            style={{
+              fontSize: 11,
+            }}
+          >
+            {sprintName}
+          </Text>
+          </div>
+        )}
       </Space>
 
       <div
@@ -232,10 +296,19 @@ const avText = () => {
           </Tag>
         </Space>
 
-        <img className="w-5 rounded-full" src={avatar} alt="" />
+        <img
+          className="w-5 rounded-full"
+          src={avatar}
+          alt=""
+        />
 
-        {status === "Done" && role === 'admin' && (
-          <Button type="primary" danger size="small" onClick={() => remove(id)}>
+        {status === "Done" && role === "admin" && (
+          <Button
+            type="primary"
+            danger
+            size="small"
+            onClick={() => remove(id)}
+          >
             Delete
           </Button>
         )}

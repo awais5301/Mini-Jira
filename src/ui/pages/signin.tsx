@@ -2,7 +2,8 @@ import { Button, Form, Input, Modal, Typography } from 'antd'
 import { useNavigate } from '@tanstack/react-router'
 
 import { signin } from '../api/issue.api'
-
+import { useAuth } from '../context/AuthContext'
+import {user} from '../api/user.api'
 const { Text, Title } = Typography
 
 interface SigninValues {
@@ -13,19 +14,23 @@ interface SigninValues {
 const Signin = () => {
   const navigate = useNavigate()
 
-  const handleSubmit = async (values: SigninValues) => {
-    try {
-      const result = await signin(values)
+  const { setUserdata } = useAuth()
 
-      localStorage.setItem('token', result.token)
 
-      navigate({
-        to: '/',
-      })
-    } catch (error) {
-      console.error(error)
-    }
+const handleSubmit = async (values: SigninValues) => {
+  try {
+    const result = await signin(values)
+
+    localStorage.setItem('token', result.token)
+
+    const data = await user()
+    setUserdata(data.user)
+
+    navigate({ to: '/' })
+  } catch (error) {
+    console.error(error)
   }
+}
 
   return (
     <Modal
@@ -34,8 +39,14 @@ const Signin = () => {
       closable={false}
       centered
       width={500}
+      styles={{
+        mask: {
+          backdropFilter: 'blur(8px)',
+backgroundColor: 'rgba(0,0,0,0.8)',
+        },
+      }}
     >
-      <div className="py-4">
+      <div className="py-4 bg-">
         <Title level={2} className="text-center!">
           Welcome Back
         </Title>

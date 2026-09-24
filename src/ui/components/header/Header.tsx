@@ -74,12 +74,6 @@ const Header = () => {
           active={isActive('section1')}
           onclick={() => activate('section1')}
         />
-
-        <Tabs
-          name="Ticket Details"
-          active={isActive('section2')}
-          onclick={() => activate('section2')}
-        />
       </div>
 
       <div className="flex items-center gap-5">

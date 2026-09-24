@@ -8,7 +8,7 @@ import {
   Table,
   Tag,
   Typography,
-} from 'antd'
+} from "antd";
 
 import {
   DeleteOutlined,
@@ -16,43 +16,54 @@ import {
   ArrowDownOutlined,
   SettingOutlined,
   TeamOutlined,
-} from '@ant-design/icons'
+} from "@ant-design/icons";
 
-import useUsers from '../hooks/useUsers'
-import useMe from '../hooks/useMe'
-import { deleteuser } from '../api/admin.api'
+import useUsers from "../../hooks/useUsers";
+import useMe from "../../hooks/useMe";
+import { deleteuser, updateRole } from "../../api/admin.api";
 
 const UserManagement = () => {
-  const { Email } = useMe()
-  const { users } = useUsers()
+  const { Email } = useMe();
+  const { users, fetchUsers } = useUsers();
 
-  const adminUsers = users.filter(
-    (user) => user.role === 'admin'
-  )
+  const adminUsers = users.filter((user) => user.role === "admin");
 
-  const normalUsers = users.filter(
-    (user) => user.role !== 'admin'
-  )
+  const normalUsers = users.filter((user) => user.role !== "admin");
+
+
+  const handlePromoteDemote = async (id: string) => {
+    try {
+      const res = await updateRole(id);
+      await fetchUsers()
+      if (!res) {
+        return alert("unable to promote/Demote");
+      }
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
 
   const handleDelete = async (id: string) => {
     try {
-      const res = await deleteuser(id)
+      const res = await deleteuser(id);
+      await fetchUsers()
 
       if (!res) {
-        return alert('Unable to delete user')
+        return alert("Unable to delete user");
       }
     } catch (error) {
-      console.log(id)
-      console.log(error)
-      alert('Unable to delete user')
+      console.log(id);
+      console.log(error);
+      alert("Unable to delete user");
     }
-  }
+  };
 
   const columns = [
     {
-      title: 'User',
-      key: 'user',
-      render: (_: unknown, record: typeof users[number]) => (
+      title: "User",
+      key: "user",
+      render: (_: unknown, record: (typeof users)[number]) => (
         <Flex align="center" gap={12}>
           <Flex
             align="center"
@@ -61,7 +72,7 @@ const UserManagement = () => {
               width: 38,
               height: 38,
               borderRadius: 8,
-              background: '#f0f5ff',
+              background: "#f0f5ff",
               flexShrink: 0,
             }}
           >
@@ -69,7 +80,7 @@ const UserManagement = () => {
               size={28}
               src={record.Avatar}
               style={{
-                background: '#1677ff',
+                background: "#1677ff",
               }}
             />
           </Flex>
@@ -81,9 +92,7 @@ const UserManagement = () => {
               minWidth: 0,
             }}
           >
-            <Typography.Text strong>
-              {record.Username}
-            </Typography.Text>
+            <Typography.Text strong>{record.Username}</Typography.Text>
 
             <Typography.Text
               type="secondary"
@@ -99,17 +108,17 @@ const UserManagement = () => {
     },
 
     {
-      title: 'Role',
-      dataIndex: 'role',
-      key: 'role',
+      title: "Role",
+      dataIndex: "role",
+      key: "role",
       width: 130,
       render: (role: string) => (
         <Tag
-          color={role === 'admin' ? 'blue' : 'default'}
+          color={role === "admin" ? "blue" : "default"}
           style={{
             margin: 0,
             borderRadius: 6,
-            padding: '3px 9px',
+            padding: "3px 9px",
             fontSize: 11,
             fontWeight: 600,
           }}
@@ -120,13 +129,12 @@ const UserManagement = () => {
     },
 
     {
-      title: 'Actions',
-      key: 'actions',
+      title: "Actions",
+      key: "actions",
       width: 230,
-      render: (_: unknown, record: typeof users[number]) => {
+      render: (_: unknown, record: (typeof users)[number]) => {
         const isCurrentUser =
-          record.Email?.trim().toLowerCase() ===
-          Email?.trim().toLowerCase()
+          record.Email?.trim().toLowerCase() === Email?.trim().toLowerCase();
 
         if (isCurrentUser) {
           return (
@@ -139,13 +147,14 @@ const UserManagement = () => {
             >
               Current User
             </Tag>
-          )
+          );
         }
 
         return (
           <Space size={4}>
-            {record.role === 'admin' ? (
+            {record.role === "admin" ? (
               <Button
+                onClick={() => handlePromoteDemote(record._id)}
                 type="text"
                 icon={<ArrowDownOutlined />}
               >
@@ -153,6 +162,7 @@ const UserManagement = () => {
               </Button>
             ) : (
               <Button
+                onClick={() => handlePromoteDemote(record._id)}
                 type="text"
                 icon={<ArrowUpOutlined />}
               >
@@ -160,7 +170,7 @@ const UserManagement = () => {
               </Button>
             )}
 
-            {record.role !== 'admin' && (
+            {record.role !== "admin" && (
               <Button
                 onClick={() => handleDelete(record._id)}
                 type="text"
@@ -171,21 +181,21 @@ const UserManagement = () => {
               </Button>
             )}
           </Space>
-        )
+        );
       },
     },
-  ]
+  ];
 
   return (
     <Card
       style={{
-        width: '100%',
-        height: '100%',
+        width: "100%",
+        height: "100%",
         borderRadius: 12,
       }}
       styles={{
         header: {
-          padding: '0 24px',
+          padding: "0 24px",
           minHeight: 64,
         },
         body: {
@@ -226,9 +236,9 @@ const UserManagement = () => {
     >
       <div
         style={{
-          width: '100%',
+          width: "100%",
           maxWidth: 1200,
-          margin: '0 auto',
+          margin: "0 auto",
         }}
       >
         <Flex
@@ -237,19 +247,19 @@ const UserManagement = () => {
           gap={32}
           wrap="wrap"
           style={{
-            width: '100%',
+            width: "100%",
           }}
         >
           <div
             style={{
-              flex: '1 1 480px',
+              flex: "1 1 480px",
               minWidth: 0,
             }}
           >
             <Typography.Title
               level={5}
               style={{
-                margin: '0 0 14px',
+                margin: "0 0 14px",
               }}
             >
               Users
@@ -258,20 +268,16 @@ const UserManagement = () => {
             <Card
               size="small"
               style={{
-                width: '100%',
+                width: "100%",
                 borderRadius: 10,
               }}
               styles={{
                 body: {
-                  padding: '16px 18px',
+                  padding: "16px 18px",
                 },
               }}
             >
-              <Flex
-                align="center"
-                justify="space-between"
-                gap={20}
-              >
+              <Flex align="center" justify="space-between" gap={20}>
                 <Flex
                   align="center"
                   gap={12}
@@ -287,22 +293,20 @@ const UserManagement = () => {
                       width: 38,
                       height: 38,
                       borderRadius: 8,
-                      background: '#f0f5ff',
+                      background: "#f0f5ff",
                       flexShrink: 0,
                     }}
                   >
                     <TeamOutlined
                       style={{
                         fontSize: 17,
-                        color: '#1677ff',
+                        color: "#1677ff",
                       }}
                     />
                   </Flex>
 
                   <div>
-                    <Typography.Text strong>
-                      Total Users
-                    </Typography.Text>
+                    <Typography.Text strong>Total Users</Typography.Text>
 
                     <br />
 
@@ -332,7 +336,7 @@ const UserManagement = () => {
           <Divider
             type="vertical"
             style={{
-              height: 'auto',
+              height: "auto",
               minHeight: 105,
               margin: 0,
             }}
@@ -340,14 +344,14 @@ const UserManagement = () => {
 
           <div
             style={{
-              flex: '1 1 480px',
+              flex: "1 1 480px",
               minWidth: 0,
             }}
           >
             <Typography.Title
               level={5}
               style={{
-                margin: '0 0 14px',
+                margin: "0 0 14px",
               }}
             >
               Administration
@@ -356,20 +360,16 @@ const UserManagement = () => {
             <Card
               size="small"
               style={{
-                width: '100%',
+                width: "100%",
                 borderRadius: 10,
               }}
               styles={{
                 body: {
-                  padding: '16px 18px',
+                  padding: "16px 18px",
                 },
               }}
             >
-              <Flex
-                align="center"
-                justify="space-between"
-                gap={20}
-              >
+              <Flex align="center" justify="space-between" gap={20}>
                 <Flex
                   align="center"
                   gap={12}
@@ -385,22 +385,20 @@ const UserManagement = () => {
                       width: 38,
                       height: 38,
                       borderRadius: 8,
-                      background: '#fff7e6',
+                      background: "#fff7e6",
                       flexShrink: 0,
                     }}
                   >
                     <SettingOutlined
                       style={{
                         fontSize: 17,
-                        color: '#fa8c16',
+                        color: "#fa8c16",
                       }}
                     />
                   </Flex>
 
                   <div>
-                    <Typography.Text strong>
-                      Admin Users
-                    </Typography.Text>
+                    <Typography.Text strong>Admin Users</Typography.Text>
 
                     <br />
 
@@ -410,10 +408,10 @@ const UserManagement = () => {
                         fontSize: 12,
                       }}
                     >
-                      {adminUsers.length}{' '}
+                      {adminUsers.length}{" "}
                       {adminUsers.length === 1
-                        ? 'administrator'
-                        : 'administrators'}
+                        ? "administrator"
+                        : "administrators"}
                     </Typography.Text>
                   </div>
                 </Flex>
@@ -436,18 +434,12 @@ const UserManagement = () => {
 
         <Divider
           style={{
-            margin: '24px 0',
+            margin: "24px 0",
           }}
         />
 
-        <Flex
-          vertical
-          gap={12}
-        >
-          <Flex
-            align="center"
-            justify="space-between"
-          >
+        <Flex vertical gap={12}>
+          <Flex align="center" justify="space-between">
             <Typography.Title
               level={5}
               style={{
@@ -458,10 +450,8 @@ const UserManagement = () => {
             </Typography.Title>
 
             <Typography.Text type="secondary">
-              {adminUsers.length}{' '}
-              {adminUsers.length === 1
-                ? 'administrator'
-                : 'administrators'}
+              {adminUsers.length}{" "}
+              {adminUsers.length === 1 ? "administrator" : "administrators"}
             </Typography.Text>
           </Flex>
 
@@ -474,25 +464,19 @@ const UserManagement = () => {
             bordered
             style={{
               borderRadius: 10,
-              overflow: 'hidden',
+              overflow: "hidden",
             }}
           />
         </Flex>
 
         <Divider
           style={{
-            margin: '24px 0',
+            margin: "24px 0",
           }}
         />
 
-        <Flex
-          vertical
-          gap={12}
-        >
-          <Flex
-            align="center"
-            justify="space-between"
-          >
+        <Flex vertical gap={12}>
+          <Flex align="center" justify="space-between">
             <Typography.Title
               level={5}
               style={{
@@ -503,8 +487,7 @@ const UserManagement = () => {
             </Typography.Title>
 
             <Typography.Text type="secondary">
-              {normalUsers.length}{' '}
-              {normalUsers.length === 1 ? 'user' : 'users'}
+              {normalUsers.length} {normalUsers.length === 1 ? "user" : "users"}
             </Typography.Text>
           </Flex>
 
@@ -517,13 +500,13 @@ const UserManagement = () => {
             bordered
             style={{
               borderRadius: 10,
-              overflow: 'hidden',
+              overflow: "hidden",
             }}
           />
         </Flex>
       </div>
     </Card>
-  )
-}
+  );
+};
 
-export default UserManagement
+export default UserManagement;

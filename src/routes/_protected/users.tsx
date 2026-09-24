@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import UserManagement from '../../ui/components/Users'
+import UserManagement from '../../ui/components/users/Users'
 import {user} from '../../ui/api/user.api'
 export const Route = createFileRoute('/_protected/users')({
   beforeLoad: async () => {

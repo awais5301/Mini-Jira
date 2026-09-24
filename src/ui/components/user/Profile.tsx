@@ -21,11 +21,16 @@ import {
 } from '@ant-design/icons';
 
 import { update } from '../../api/user.api';
-
 import useMe from '../../hooks/useMe';
 
 const Profile = () => {
-  const { username, Email, avatar: userAvatar } = useMe();
+  const {
+    username,
+    Email,
+    avatar: userAvatar,
+    userdata,
+    setUserdata,
+  } = useMe();
 
   const [avatar, setAvatar] = useState('');
   const [inputusername, setInputusername] = useState('');
@@ -91,6 +96,13 @@ const Profile = () => {
         });
 
         setAvatar(image);
+
+        if (userdata) {
+          setUserdata({
+            ...userdata,
+            Avatar: image,
+          });
+        }
       } catch (error) {
         console.log(error);
         alert('Unable to update avatar');
@@ -113,9 +125,18 @@ const Profile = () => {
       return;
     }
 
+    const newUsername = inputusername?.trim();
+
     await update({
-      Username: inputusername?.trim(),
+      Username: newUsername,
     });
+
+    if (userdata) {
+      setUserdata({
+        ...userdata,
+        Username: newUsername,
+      });
+    }
 
     setIsLockedusername(true);
   };
@@ -131,9 +152,18 @@ const Profile = () => {
       return;
     }
 
+    const newEmail = inputemail?.trim();
+
     await update({
-      Email: inputemail?.trim(),
+      Email: newEmail,
     });
+
+    if (userdata) {
+      setUserdata({
+        ...userdata,
+        Email: newEmail,
+      });
+    }
 
     setIsLockedemail(true);
   };
@@ -614,7 +644,7 @@ const Profile = () => {
                         value={currentPassword}
                         onChange={(e) =>
                           setCurrentPassword(
-                            e.target.value
+                            e.target.value,
                           )
                         }
                         disabled={isLockedpassword}
@@ -627,7 +657,7 @@ const Profile = () => {
                         value={newPassword}
                         onChange={(e) =>
                           setNewPassword(
-                            e.target.value
+                            e.target.value,
                           )
                         }
                         disabled={isLockedpassword}
@@ -640,7 +670,7 @@ const Profile = () => {
                         value={confirmPassword}
                         onChange={(e) =>
                           setConfirmPassword(
-                            e.target.value
+                            e.target.value,
                           )
                         }
                         disabled={isLockedpassword}

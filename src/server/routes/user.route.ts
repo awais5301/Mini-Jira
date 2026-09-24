@@ -10,4 +10,3 @@ router.get('/me', authtoken , me);
 router.put('/me', authtoken , updateUser);
 
 export default router;
-

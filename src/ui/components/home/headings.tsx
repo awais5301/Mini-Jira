@@ -56,6 +56,12 @@ const Headings = ({
     try {
       const data = await getSprints()
       setSprints(data)
+       if (data.length > 0 && !filters.sprint) {
+        setFilters((prev) => ({
+          ...prev,
+          sprint: data[0]._id,
+        }))
+      }
     } catch (error) {
       console.error('GET SPRINTS ERROR:', error)
     }

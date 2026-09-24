@@ -35,6 +35,12 @@ const Signup = () => {
       closable={false}
       centered
       width={500}
+      styles={{
+        mask: {
+          backdropFilter: 'blur(8px)',
+backgroundColor: 'rgba(0,0,0,0.8)',
+        },
+      }}
     >
       <div className="py-4">
         <Title level={2} className="text-center!">
