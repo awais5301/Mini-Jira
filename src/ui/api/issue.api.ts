@@ -62,7 +62,7 @@ const deleteIssue = async (id: string) => {
     method: 'DELETE'
   })
 }
-const signup = async (data: {Username: string, Email: string, Password: string}) => {
+const signup = async (data: {Username: string, Email: string, Password: string, code:string}) => {
 const res = await apiClient('/auth/signup', {
     method: 'POST',
 
@@ -78,13 +78,75 @@ interface signindata {
   Email: string,
 }
 
+
+const forgotPassSendOtp = async (Email: string) => {
+  return apiClient('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({
+      Email,
+    }),
+  })
+}
+
+const verifyForgotOTP = async (Email: string, code: string) => {
+  return apiClient('/auth/verify-forgot-otp', {
+    method: 'POST',
+    body: JSON.stringify({
+      Email,
+      code,
+    }),
+  })
+}
+
+const resetPassword = async (Email: string, Password: string) => {
+  return apiClient('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({
+      Email,
+      Password,
+    }),
+  })
+}
 const signin = async (data: signindata) => {
   return apiClient('/auth/signin', {
     method: 'POST',
     body: JSON.stringify(data)
   })
 }
+
+const sendOTP = async (Email: string) => {
+  return apiClient('/sendotp', {
+    method: 'POST',
+    body: JSON.stringify({
+      Email,
+    }),
+  })
+}
+
+const verifyOTP = async (Email: string, code: string) => {
+  return apiClient('/verifyotp', {
+    method: 'POST',
+    body: JSON.stringify({
+      Email,
+      code,
+    }),
+  })
+}
+
+const changePassword = async (
+  currentPassword: string,
+  newPassword: string
+) => {
+  return apiClient('/auth/changepass', {
+    method: 'PUT',
+    body: JSON.stringify({
+      currentPassword,
+      newPassword,
+    }),
+  })
+}
 export {
+  changePassword,
   signin,
   signup,
   getIssues,
@@ -93,5 +155,10 @@ export {
   createIssue,
   deleteIssue,
   getIssueById,
-  searchIssue
+  searchIssue,
+  sendOTP,
+  verifyOTP,
+  forgotPassSendOtp,
+  verifyForgotOTP,
+  resetPassword
 }

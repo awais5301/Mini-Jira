@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import type { Request, Response, NextFunction } from 'express';
-import User from '../models/user.model.js';
+import User from '../modules/users/user.model.js';
 
 declare module 'express-serve-static-core' {
     interface Request {

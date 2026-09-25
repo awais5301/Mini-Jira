@@ -1,10 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import Profile from '../../ui/components/user/Profile'
+import Profile from '../../ui/pages/profile/Profile'
 
 export const Route = createFileRoute('/_protected/profile')({
-  component: RouteComponent,
+  component: () => <Profile />,
 })
-
-function RouteComponent() {
-  return <Profile />
-}

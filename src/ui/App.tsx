@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import Headings from './components/home/headings'
-import Home from './components/home/Home'
+import Headings from './pages/home/headings'
+import Home from './pages/home/Home'
 import useIssue from './hooks/useIssues'
-import { AuthProvider } from "./context/AuthContext";
 
 const App = () => {
   const {

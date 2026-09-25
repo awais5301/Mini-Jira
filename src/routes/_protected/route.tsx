@@ -1,5 +1,6 @@
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
-
+import Header from '../../ui/components/layout/header/Header'
+import Slider from '../../ui/components/layout/slider/Slider'
 
 export const Route = createFileRoute('/_protected')({
   beforeLoad: () => {
@@ -7,19 +8,22 @@ export const Route = createFileRoute('/_protected')({
 
     if (!token) {
       throw redirect({
-        to: '/signin',
+        to: '/auth/signin',
       })
     }
   },
 
-  component: ProtectedLayout,
-})
+component: () => (
+    <>
+      <Slider />
 
-function ProtectedLayout() {
-  return (
-      <main>
-        <Outlet />
-      </main>
- 
-  )
-}
+      <div className="ml-[16.666667%]">
+        <Header />
+
+        <main>
+          <Outlet />
+        </main>
+      </div>
+    </>
+  ),
+})

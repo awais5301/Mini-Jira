@@ -17,4 +17,17 @@ const updateRole = async (id: string) => {
   });
 };
 
-export { getUsers, deleteuser, updateRole };
+interface CreateUserData {
+  Username: string
+  Email: string
+}
+
+const createUser = async (data: CreateUserData) => {
+  return await apiClient('/users', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+
+export { getUsers, deleteuser, updateRole, createUser };

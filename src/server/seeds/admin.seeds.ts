@@ -1,6 +1,6 @@
 import mongoose from "mongoose"
 import bcrypt from "bcrypt"
-import User from "../models/user.model.js"
+import User from "../modules/users/user.model.js"
 
 const admin = [
   {

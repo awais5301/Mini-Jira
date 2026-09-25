@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Issue from "../models/issue.model.js";
+import Issue from "../modules/issues/issue.model.js";
 
 const issues = [
   {
