@@ -28,6 +28,7 @@ const onSearch: SearchProps['onSearch'] = (value, _e, info) => {
 }
 
 const Header = () => {
+
   const [search, setSearch] = useState('')
   const [res, setRes] = useState<Issue[]>([])
   const [profileOpen, setProfileOpen] = useState(false)
@@ -65,7 +66,8 @@ const Header = () => {
       },
     })
   }
-
+console.log("avatar:", avatar);
+// console.log("userdata:", userdata);
   return (
     <div className="flex h-16 items-center justify-between bg-white px-6">
       <div className="flex items-center gap-10">

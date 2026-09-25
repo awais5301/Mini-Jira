@@ -1,6 +1,5 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { getIssueById } from '../../api/issue.api'
-
 import type { Issue } from '../../types/issue'
 
 import {
@@ -14,6 +13,7 @@ import {
   Tag,
   Typography,
 } from 'antd'
+
 import {
   ArrowLeftOutlined,
   BugOutlined,
@@ -23,10 +23,12 @@ import {
   FileTextOutlined,
   SendOutlined,
 } from '@ant-design/icons'
+
 import { useEffect, useState } from 'react'
 import useMe from '../../hooks/useMe'
 import IssueCard from '../../components/Forms/CreateIssue'
 import { getComments, postComment } from '../../api/comments.api'
+import defaultAvatar from '../../assets/default-avatar.avif'
 
 const { Title, Text, Paragraph } = Typography
 const { TextArea } = Input
@@ -41,104 +43,98 @@ type CommentItem = {
   }
 }
 
-
-
-
 const TicketDetails = () => {
-      const { id } = useParams({
+  const { id } = useParams({
     from: '/_protected/ticketdetails/$id',
   })
 
-  const [edit, setEdit] = useState<string | null>(null)
-
-  const editbutton = (id:string) =>{
-    setEdit(id)
-  }
-const getTimeAgo = (date: string) => {
-  const now = new Date().getTime()
-  const created = new Date(date).getTime()
-
-  const seconds = Math.floor((now - created) / 1000)
-  const minutes = Math.floor(seconds / 60)
-  const hours = Math.floor(minutes / 60)
-  const days = Math.floor(hours / 24)
-
-  if (seconds < 60) {
-    return 'just now'
-  }
-
-  if (minutes < 60) {
-    return `${minutes} min${minutes !== 1 ? 's' : ''} ago`
-  }
-
-  if (hours < 24) {
-    return `${hours} hour${hours !== 1 ? 's' : ''} ago`
-  }
-
-  if (days === 1) {
-    return 'Yesterday'
-  }
-
-  return `${days} days ago`
-}
-
-
+  const navigate = useNavigate()
   const { role } = useMe()
 
-    const [issue, setIssue]=useState<Issue |null>(null)
-
-const nagvigate = useNavigate()
-    useEffect(()=>{
-        const fetch = async () =>{
-            try{
-
-                const data = await getIssueById(id)
-                setIssue(data)
-                console.log(data)
-            }catch (Error){
-                console.log(Error)
-            }
-        }
-
-
-        fetch();
-    },[id])
-
-     console.log(
-       typeof issue?.assignee === 'object'
-         ? issue.assignee?.Avatar
-         : issue?.assignee,
-     )
-
-//   console.log(id)
-
-const [form] = Form.useForm()
-
-const handlecommet = async (values: { comment: string }) => {
-  try {
-    await postComment(id, values.comment)
-    await fetchComment(id)
-    form.resetFields()
-  } catch (error) {
-    console.log(error)
-  }
-}
-
-
-
+  const [issue, setIssue] = useState<Issue | null>(null)
+  const [edit, setEdit] = useState<string | null>(null)
   const [commentsList, setCommentsList] = useState<CommentItem[]>([])
- const fetchComment = async (id: string) => {
-  const data = await getComments(id) ;
-  setCommentsList(data as CommentItem[])
-  console.log(data)
+  const [form] = Form.useForm()
 
-}
+  const editbutton = (issueId: string) => {
+    setEdit(issueId)
+  }
 
-useEffect(()=>{
-  fetchComment(id)
-},[id])
+  const getTimeAgo = (date: string) => {
+    const now = new Date().getTime()
+    const created = new Date(date).getTime()
 
+    const seconds = Math.floor((now - created) / 1000)
+    const minutes = Math.floor(seconds / 60)
+    const hours = Math.floor(minutes / 60)
+    const days = Math.floor(hours / 24)
 
+    if (seconds < 60) {
+      return 'just now'
+    }
+
+    if (minutes < 60) {
+      return `${minutes} min${minutes !== 1 ? 's' : ''} ago`
+    }
+
+    if (hours < 24) {
+      return `${hours} hour${hours !== 1 ? 's' : ''} ago`
+    }
+
+    if (days === 1) {
+      return 'Yesterday'
+    }
+
+    return `${days} days ago`
+  }
+
+  useEffect(() => {
+    const fetchIssue = async () => {
+      try {
+        const data = await getIssueById(id)
+        setIssue(data)
+      } catch (error) {
+        console.log(error)
+      }
+    }
+
+    fetchIssue()
+  }, [id])
+
+  const fetchComment = async (issueId: string) => {
+    try {
+      const data = await getComments(issueId)
+      setCommentsList(data as CommentItem[])
+    } catch (error) {
+      console.log(error)
+    }
+  }
+
+  useEffect(() => {
+    fetchComment(id)
+  }, [id])
+
+  const handlecommet = async (values: { comment: string }) => {
+    try {
+      await postComment(id, values.comment)
+      await fetchComment(id)
+      form.resetFields()
+    } catch (error) {
+      console.log(error)
+    }
+  }
+
+  const assigneeAvatar =
+    typeof issue?.assignee === 'object' &&
+    issue.assignee?.Avatar
+      ? issue.assignee.Avatar
+      : defaultAvatar
+
+  const createdByAvatar =
+    typeof issue?.createdBy === 'object' &&
+    issue.createdBy?.Avatar
+      ? issue.createdBy.Avatar
+      : defaultAvatar
 
   return (
     <div
@@ -157,11 +153,11 @@ useEffect(()=>{
         }}
       >
         <Button
-        onClick={()=> {
-            nagvigate({
-                to:'/'
+          onClick={() => {
+            navigate({
+              to: '/',
             })
-        }}
+          }}
           type="text"
           icon={<ArrowLeftOutlined />}
           style={{
@@ -238,14 +234,16 @@ useEffect(()=>{
               {issue?.title}
             </Title>
           </div>
-{role === 'admin' ? (<Button
-            icon={<EditOutlined />}
-            type="default"
-            onClick={() => {editbutton(id)}}
-          >
-            Edit
-          </Button>) : (<div> </div>)}
 
+          {role === 'admin' && (
+            <Button
+              icon={<EditOutlined />}
+              type="default"
+              onClick={() => editbutton(id)}
+            >
+              Edit
+            </Button>
+          )}
         </div>
 
         <Divider />
@@ -276,7 +274,6 @@ useEffect(()=>{
       </Card>
 
       <Card
-
         style={{
           borderRadius: 12,
           marginBottom: 20,
@@ -385,18 +382,14 @@ useEffect(()=>{
             <Space size={8}>
               <Avatar
                 size={28}
-                src={
-                  typeof issue?.assignee === 'object'
-                    ? String(issue.assignee?.Avatar ?? '')
-                    : undefined
-                }
-                style={{
-                  backgroundColor: '#1677ff',
-                }}
+                src={assigneeAvatar}
               />
+
               <Text>
                 {typeof issue?.assignee === 'object'
-                  ? String(issue.assignee?.Username ?? '')
+                  ? String(
+                      issue.assignee?.Username ?? '',
+                    )
                   : String(issue?.assignee ?? '')}
               </Text>
             </Space>
@@ -424,7 +417,7 @@ useEffect(()=>{
             </Tag>
           </div>
 
-           <div>
+          <div>
             <Text
               type="secondary"
               style={{
@@ -439,18 +432,14 @@ useEffect(()=>{
             <Space size={8}>
               <Avatar
                 size={28}
-                src={
-                  typeof issue?.createdBy === 'object' && issue.createdBy !== null
-                    ? String(issue.createdBy.Avatar ?? '')
-                    : undefined
-                }
-                style={{
-                  backgroundColor: '#1677ff',
-                }}
+                src={createdByAvatar}
               />
+
               <Text>
-                {typeof issue?.createdBy === 'object' && issue.createdBy !== null
-                  ? String(issue.createdBy.Username ?? '')
+                {typeof issue?.createdBy === 'object'
+                  ? String(
+                      issue.createdBy?.Username ?? '',
+                    )
                   : String(issue?.createdBy ?? '')}
               </Text>
             </Space>
@@ -500,131 +489,131 @@ useEffect(()=>{
         </Space>
 
         <Space
-  orientation="vertical"
-  size={20}
-  style={{
-    width: '100%',
-  }}
->
-  {commentsList.map((comment) => (
-    <div key={comment._id}>
-      <div
-        style={{
-          display: 'flex',
-          gap: 12,
-          alignItems: 'flex-start',
-        }}
-      >
-        <Avatar
-          size={36}
-          src={comment?.createdBy?.Avatar}
+          orientation="vertical"
+          size={20}
           style={{
-            backgroundColor: comment?.createdBy?.Avatar
-              ? 'transparent'
-              : '#1677ff',
-            flexShrink: 0,
+            width: '100%',
           }}
         >
-          {!comment?.createdBy?.Avatar &&
-            comment?.createdBy?.Username
-              ?.split(' ')
-              .map((name) => name[0])
-              .join('')
-              .slice(0, 2)}
-        </Avatar>
+          {commentsList.map((comment) => (
+            <div key={comment._id}>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 12,
+                  alignItems: 'flex-start',
+                }}
+              >
+                <Avatar
+                  size={36}
+                  src={
+                    comment?.createdBy?.Avatar &&
+                    comment.createdBy.Avatar.trim() !== ''
+                      ? comment.createdBy.Avatar
+                      : defaultAvatar
+                  }
+                  style={{
+                    flexShrink: 0,
+                  }}
+                />
 
-        <div
-          style={{
-            flex: 1,
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              marginBottom: 5,
-            }}
-          >
-            <Text strong>
-              {comment?.createdBy?.Username}
-            </Text>
+                <div
+                  style={{
+                    flex: 1,
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      marginBottom: 5,
+                    }}
+                  >
+                    <Text strong>
+                      {comment?.createdBy?.Username}
+                    </Text>
 
-            <Text
-              type="secondary"
-              style={{
-                fontSize: 12,
-              }}
-            >
-              {comment?.createdAt
-                ? getTimeAgo(comment.createdAt)
-                : ''}
-            </Text>
-          </div>
+                    <Text
+                      type="secondary"
+                      style={{
+                        fontSize: 12,
+                      }}
+                    >
+                      {comment?.createdAt
+                        ? getTimeAgo(comment.createdAt)
+                        : ''}
+                    </Text>
+                  </div>
 
-          <Text
-            type="secondary"
-            style={{
-              lineHeight: 1.7,
-              fontSize: 14,
-            }}
-          >
-            {comment.comment}
-          </Text>
-        </div>
-      </div>
+                  <Text
+                    type="secondary"
+                    style={{
+                      lineHeight: 1.7,
+                      fontSize: 14,
+                    }}
+                  >
+                    {comment.comment}
+                  </Text>
+                </div>
+              </div>
 
-      {comment._id !== commentsList[commentsList.length - 1]?._id && (
-        <Divider
-          style={{
-            margin: '20px 0 0',
-          }}
-        />
-      )}
-    </div>
-  ))}
-</Space>
+              {comment._id !==
+                commentsList[
+                  commentsList.length - 1
+                ]?._id && (
+                <Divider
+                  style={{
+                    margin: '20px 0 0',
+                  }}
+                />
+              )}
+            </div>
+          ))}
+        </Space>
 
         <Divider />
 
-<Form form={form} onFinish={handlecommet}>
-  <Form.Item
-    name="comment"
-    rules={[
-      {
-        required: true,
-        message: 'Please enter a comment',
-      },
-    ]}
-    style={{
-      marginBottom: 12,
-    }}
-  >
-    <TextArea
-      placeholder="Add a comment..."
-      autoSize={{
-        minRows: 3,
-        maxRows: 6,
-      }}
-    />
-  </Form.Item>
+        <Form
+          form={form}
+          onFinish={handlecommet}
+        >
+          <Form.Item
+            name="comment"
+            rules={[
+              {
+                required: true,
+                message: 'Please enter a comment',
+              },
+            ]}
+            style={{
+              marginBottom: 12,
+            }}
+          >
+            <TextArea
+              placeholder="Add a comment..."
+              autoSize={{
+                minRows: 3,
+                maxRows: 6,
+              }}
+            />
+          </Form.Item>
 
-  <div
-    style={{
-      display: 'flex',
-      justifyContent: 'flex-end',
-    }}
-  >
-    <Button
-      type="primary"
-      htmlType="submit"
-      icon={<SendOutlined />}
-    >
-      Add Comment
-    </Button>
-  </div>
-</Form>
-
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+            }}
+          >
+            <Button
+              type="primary"
+              htmlType="submit"
+              icon={<SendOutlined />}
+            >
+              Add Comment
+            </Button>
+          </div>
+        </Form>
       </Card>
 
       <div
@@ -633,26 +622,26 @@ useEffect(()=>{
           display: 'flex',
           justifyContent: 'flex-end',
         }}
-      >
-      </div>
-      {edit && issue && (
-  <IssueCard
-    editIssue={issue}
-    onClose={() => {
-      setEdit(null)
-    }}
-    onCreated={async () => {
-      try {
-        const data = await getIssueById(id)
-        setIssue(data)
-      } catch (error) {
-        console.log(error)
-      }
+      />
 
-      setEdit(null)
-    }}
-  />
-)}
+      {edit && issue && (
+        <IssueCard
+          editIssue={issue}
+          onClose={() => {
+            setEdit(null)
+          }}
+          onCreated={async () => {
+            try {
+              const data = await getIssueById(id)
+              setIssue(data)
+            } catch (error) {
+              console.log(error)
+            }
+
+            setEdit(null)
+          }}
+        />
+      )}
     </div>
   )
 }

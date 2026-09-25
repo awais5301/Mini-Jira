@@ -1,4 +1,5 @@
 import { useState } from 'react'
+
 import {
   Avatar,
   Button,
@@ -10,6 +11,7 @@ import {
   Tag,
   Typography,
 } from 'antd'
+
 import {
   DeleteOutlined,
   ArrowUpOutlined,
@@ -18,23 +20,24 @@ import {
   TeamOutlined,
   PlusOutlined,
 } from '@ant-design/icons'
+
 import useUsers from '../../hooks/useUsers'
 import useMe from '../../hooks/useMe'
 import { deleteuser, updateRole } from '../../api/admin.api'
 import Signup from '../../pages/auth/signup'
+import defaultAvatar from '../../assets/default-avatar.avif'
 
 const UserManagement = () => {
   const { Email } = useMe()
   const { users, fetchUsers } = useUsers()
-
   const [showCreateUser, setShowCreateUser] = useState(false)
 
   const adminUsers = users.filter(
-    user => user.role === 'admin',
+    (user) => user.role === 'admin',
   )
 
   const normalUsers = users.filter(
-    user => user.role !== 'admin',
+    (user) => user.role !== 'admin',
   )
 
   const handlePromoteDemote = async (id: string) => {
@@ -42,7 +45,7 @@ const UserManagement = () => {
       const res = await updateRole(id)
 
       if (!res) {
-        return alert('unable to promote/Demote')
+        return alert('Unable to promote/Demote')
       }
 
       await fetchUsers()
@@ -89,10 +92,12 @@ const UserManagement = () => {
           >
             <Avatar
               size={28}
-              src={record.Avatar}
-              style={{
-                background: '#1677ff',
-              }}
+              src={
+                record.Avatar &&
+                record.Avatar.trim() !== ''
+                  ? record.Avatar
+                  : defaultAvatar
+              }
             />
           </Flex>
 
@@ -119,6 +124,7 @@ const UserManagement = () => {
         </Flex>
       ),
     },
+
     {
       title: 'Role',
       dataIndex: 'role',
@@ -139,6 +145,7 @@ const UserManagement = () => {
         </Tag>
       ),
     },
+
     {
       title: 'Actions',
       key: 'actions',

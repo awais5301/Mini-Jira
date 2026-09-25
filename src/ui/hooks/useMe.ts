@@ -10,7 +10,11 @@ const useMe = () => {
     setUserdata,
   } = useAuth();
 
-  const avatar = userdata?.Avatar || defaultAvatar;
+  const avatar =
+    userdata?.Avatar && userdata.Avatar.trim() !== ""
+      ? userdata.Avatar
+      : defaultAvatar;
+
   const username = userdata?.Username;
   const Email = userdata?.Email;
   const role = userdata?.role;
