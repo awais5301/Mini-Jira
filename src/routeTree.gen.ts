@@ -14,6 +14,7 @@ import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgotPas
 import { Route as AuthSigninRouteImport } from './routes/_auth/signin'
 import { Route as AuthSignupRouteImport } from './routes/_auth/signup'
 import { Route as ProtectedIndexRouteImport } from './routes/_protected/index'
+import { Route as ProtectedDashboardRouteImport } from './routes/_protected/dashboard'
 import { Route as ProtectedProfileRouteImport } from './routes/_protected/profile'
 import { Route as ProtectedUsersRouteImport } from './routes/_protected/users'
 import { Route as ProtectedTicketdetailsIdRouteImport } from './routes/_protected/ticketdetails.$id'
@@ -42,6 +43,11 @@ const ProtectedIndexRoute = ProtectedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ProtectedRouteRoute,
 } as any)
+const ProtectedDashboardRoute = ProtectedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => ProtectedRouteRoute,
+} as any)
 const ProtectedProfileRoute = ProtectedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/forgotPassword': typeof AuthForgotPasswordRoute
   '/signin': typeof AuthSigninRoute
   '/signup': typeof AuthSignupRoute
+  '/dashboard': typeof ProtectedDashboardRoute
   '/profile': typeof ProtectedProfileRoute
   '/users': typeof ProtectedUsersRoute
   '/ticketdetails/$id': typeof ProtectedTicketdetailsIdRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByTo {
   '/forgotPassword': typeof AuthForgotPasswordRoute
   '/signin': typeof AuthSigninRoute
   '/signup': typeof AuthSignupRoute
+  '/dashboard': typeof ProtectedDashboardRoute
   '/profile': typeof ProtectedProfileRoute
   '/users': typeof ProtectedUsersRoute
   '/': typeof ProtectedIndexRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   '/_auth/forgotPassword': typeof AuthForgotPasswordRoute
   '/_auth/signin': typeof AuthSigninRoute
   '/_auth/signup': typeof AuthSignupRoute
+  '/_protected/dashboard': typeof ProtectedDashboardRoute
   '/_protected/profile': typeof ProtectedProfileRoute
   '/_protected/users': typeof ProtectedUsersRoute
   '/_protected/': typeof ProtectedIndexRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
     | '/forgotPassword'
     | '/signin'
     | '/signup'
+    | '/dashboard'
     | '/profile'
     | '/users'
     | '/ticketdetails/$id'
@@ -103,6 +113,7 @@ export interface FileRouteTypes {
     | '/forgotPassword'
     | '/signin'
     | '/signup'
+    | '/dashboard'
     | '/profile'
     | '/users'
     | '/'
@@ -113,6 +124,7 @@ export interface FileRouteTypes {
     | '/_auth/forgotPassword'
     | '/_auth/signin'
     | '/_auth/signup'
+    | '/_protected/dashboard'
     | '/_protected/profile'
     | '/_protected/users'
     | '/_protected/'
@@ -163,6 +175,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedIndexRouteImport
       parentRoute: typeof ProtectedRouteRoute
     }
+    '/_protected/dashboard': {
+      id: '/_protected/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof ProtectedDashboardRouteImport
+      parentRoute: typeof ProtectedRouteRoute
+    }
     '/_protected/profile': {
       id: '/_protected/profile'
       path: '/profile'
@@ -188,6 +207,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface ProtectedRouteRouteChildren {
+  ProtectedDashboardRoute: typeof ProtectedDashboardRoute
   ProtectedProfileRoute: typeof ProtectedProfileRoute
   ProtectedUsersRoute: typeof ProtectedUsersRoute
   ProtectedIndexRoute: typeof ProtectedIndexRoute
@@ -195,6 +215,7 @@ interface ProtectedRouteRouteChildren {
 }
 
 const ProtectedRouteRouteChildren: ProtectedRouteRouteChildren = {
+  ProtectedDashboardRoute: ProtectedDashboardRoute,
   ProtectedProfileRoute: ProtectedProfileRoute,
   ProtectedUsersRoute: ProtectedUsersRoute,
   ProtectedIndexRoute: ProtectedIndexRoute,

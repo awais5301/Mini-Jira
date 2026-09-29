@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-
 import {
   Button,
   Input,
@@ -12,10 +11,13 @@ import {
 import useStatus from '../../hooks/useStatus'
 import useUsers from '../../hooks/useUsers'
 import useMe from '../../hooks/useMe'
+
 import type { Issue } from '../../types/issue'
 import type { Sprint } from '../../types/sprint'
+
 import { createIssue, updateIssue } from '../../api/issue.api'
 import { getSprints } from '../../api/sprint.api'
+
 import ErrorMessage from '../errors/ErrorMeassage'
 
 const { Text } = Typography
@@ -38,79 +40,112 @@ const IssueCard = ({
   const { users } = useUsers()
   const { role } = useMe()
 
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [type, setType] = useState<IssueType>('Task')
+  const [storyPoints, setStoryPoints] = useState<number>(5)
+  const [priority, setPriority] = useState<Priority>('Medium')
+  const [assignee, setAssignee] = useState<string | null>(null)
+  const [epic, setEpic] = useState('Ticket Experience')
+  const [sprints, setSprints] = useState<Sprint[]>([])
+  const [sprint, setSprint] = useState<string | null>(null)
+
   const initialStatus = editIssue?.status ?? 'To Do'
+
   const { status, changeState } = useStatus(initialStatus)
 
-  const [title, setTitle] = useState(
-    editIssue?.title ?? ''
-  )
-
-  const [description, setDescription] = useState(
-    editIssue?.description ?? ''
-  )
-
-  const [type, setType] = useState<IssueType>(
-    editIssue?.type ?? 'Task'
-  )
-
-  const [storyPoints, setStoryPoints] = useState(
-    editIssue?.storyPoints ?? 5
-  )
-
-  const [priority, setPriority] = useState<Priority>(
-    editIssue?.priority ?? 'Medium'
-  )
-
-  const [assignee, setAssignee] = useState<string | null>(() => {
-    if (typeof editIssue?.assignee === 'string') {
-      return editIssue.assignee
-    }
-
-    if (
-      editIssue?.assignee &&
-      typeof editIssue.assignee === 'object'
-    ) {
-      return editIssue.assignee._id ?? null
-    }
-
-    return null
-  })
-
-  const [epic, setEpic] = useState(
-    editIssue?.epic ?? 'Ticket Experience'
-  )
-
-  const [sprints, setSprints] = useState<Sprint[]>([])
-
-  const [sprint, setSprint] = useState<string | null>(() => {
-    if (typeof editIssue?.sprint === 'string') {
-      return editIssue.sprint
-    }
-
-    if (
-      editIssue?.sprint &&
-      typeof editIssue.sprint === 'object'
-    ) {
-      return editIssue.sprint._id ?? null
-    }
-
-    return null
-  })
-
   const editId = editIssue?._id ?? null
+
+
+  useEffect(() => {
+    if (editIssue) {
+      setTitle(editIssue.title ?? '')
+      setDescription(editIssue.description ?? '')
+
+      setType(editIssue.type ?? 'Task')
+
+      setStoryPoints(
+        editIssue.storyPoints ?? 5
+      )
+
+      setPriority(
+        editIssue.priority ?? 'Medium'
+      )
+
+      if (
+        editIssue.assignee &&
+        typeof editIssue.assignee === 'object'
+      ) {
+        setAssignee(
+          editIssue.assignee._id ?? null
+        )
+      } else if (
+        typeof editIssue.assignee === 'string'
+      ) {
+        setAssignee(editIssue.assignee)
+      } else {
+        setAssignee(null)
+      }
+
+      setEpic(
+        editIssue.epic ?? 'Ticket Experience'
+      )
+
+      if (
+        editIssue.sprint &&
+        typeof editIssue.sprint === 'object'
+      ) {
+        setSprint(
+          editIssue.sprint._id ?? null
+        )
+      } else if (
+        typeof editIssue.sprint === 'string'
+      ) {
+        setSprint(editIssue.sprint)
+      } else {
+        setSprint(null)
+      }
+
+      changeState(
+        editIssue.status ?? 'To Do'
+      )
+    } else {
+
+      setTitle('')
+      setDescription('')
+      setType('Task')
+      setStoryPoints(5)
+      setPriority('Medium')
+      setAssignee(null)
+      setEpic('Ticket Experience')
+      setSprint(null)
+
+      changeState('To Do')
+    }
+  }, [editIssue])
+
 
   useEffect(() => {
     const loadSprints = async () => {
       try {
-        const data = await getSprints()
+        const response = await getSprints()
+
+        const data = Array.isArray(response)
+          ? response
+          : response?.data ?? []
+
         setSprints(data)
       } catch (error) {
-        console.error('GET SPRINTS ERROR:', error)
+        console.error(
+          'GET SPRINTS ERROR:',
+          error
+        )
       }
     }
 
     loadSprints()
   }, [])
+
 
   const userlist = () => {
     return [
@@ -118,8 +153,11 @@ const IssueCard = ({
         label: 'Unassigned',
         value: 'unassigned',
       },
+
       ...users
-        .filter((user) => user.role !== 'admin')
+        .filter(
+          (user) => user.role !== 'admin'
+        )
         .map((user) => ({
           label: user.Username,
           value: user._id,
@@ -127,38 +165,84 @@ const IssueCard = ({
     ]
   }
 
+
   const handleSubmit = async () => {
     if (!title.trim()) {
       return
     }
 
+
+    const selectedAssignee =
+      assignee === 'unassigned'
+        ? null
+        : assignee
+
     const data = {
       title: title.trim(),
+
       description: description.trim(),
+
       status: status ?? 'To Do',
+
       type,
-      storyPoints: Number.isFinite(storyPoints)
+
+      storyPoints: Number.isFinite(
+        storyPoints
+      )
         ? storyPoints
         : 5,
+
       priority,
-      assignee: assignee ?? 'unassigned',
+
+      assignee: selectedAssignee,
+
       epic,
+
       sprint: sprint ?? null,
     }
 
+    console.log(
+      editId
+        ? 'UPDATING ISSUE:'
+        : 'CREATING ISSUE:',
+      data
+    )
+
     try {
       if (editId) {
-        await updateIssue(editId, data)
+
+        const response = await updateIssue(
+          editId,
+          data
+        )
+
+        console.log(
+          'ISSUE UPDATED:',
+          response
+        )
       } else {
-        await createIssue(data)
+
+        const response = await createIssue(
+          data
+        )
+
+        console.log(
+          'ISSUE CREATED:',
+          response
+        )
       }
 
       await onCreated()
+
       onClose()
     } catch (error) {
-      console.error('SAVE ISSUE ERROR:', error)
+      console.error(
+        'SAVE ISSUE ERROR:',
+        error
+      )
     }
   }
+
 
   if (!role) {
     return null
@@ -194,13 +278,15 @@ const IssueCard = ({
           overflowY: 'auto',
         }}
       >
+
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '16px 24px',
-            borderBottom: '1px solid #e5e7eb',
+            borderBottom:
+              '1px solid #e5e7eb',
           }}
         >
           <Text
@@ -210,7 +296,9 @@ const IssueCard = ({
               color: '#1f2937',
             }}
           >
-            {editId ? 'Edit issue' : 'Create issue'}
+            {editId
+              ? 'Edit issue'
+              : 'Create issue'}
           </Text>
 
           <Button
@@ -228,6 +316,7 @@ const IssueCard = ({
           </Button>
         </div>
 
+
         <div
           style={{
             display: 'flex',
@@ -236,6 +325,7 @@ const IssueCard = ({
             padding: '20px 24px',
           }}
         >
+
           <div
             style={{
               display: 'flex',
@@ -243,28 +333,36 @@ const IssueCard = ({
               gap: 8,
             }}
           >
-            <Text strong>Summary</Text>
+            <Text strong>
+              Summary
+            </Text>
 
             <Input
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) =>
+                setTitle(e.target.value)
+              }
               placeholder="e.g. Add pagination to board cards"
             />
           </div>
 
-          <div
+                  <div
             style={{
               display: 'flex',
               flexDirection: 'column',
               gap: 8,
             }}
           >
-            <Text strong>Description</Text>
+            <Text strong>
+              Description
+            </Text>
 
             <TextArea
               value={description}
               onChange={(e) =>
-                setDescription(e.target.value)
+                setDescription(
+                  e.target.value
+                )
               }
               autoSize={{
                 minRows: 5,
@@ -274,6 +372,7 @@ const IssueCard = ({
             />
           </div>
 
+
           <div
             style={{
               display: 'grid',
@@ -282,6 +381,7 @@ const IssueCard = ({
               gap: 16,
             }}
           >
+
             <div
               style={{
                 display: 'flex',
@@ -289,7 +389,9 @@ const IssueCard = ({
                 gap: 8,
               }}
             >
-              <Text strong>Type</Text>
+              <Text strong>
+                Type
+              </Text>
 
               <Select<IssueType>
                 value={type}
@@ -314,6 +416,7 @@ const IssueCard = ({
               />
             </div>
 
+
             <div
               style={{
                 display: 'flex',
@@ -321,7 +424,9 @@ const IssueCard = ({
                 gap: 8,
               }}
             >
-              <Text strong>Story points</Text>
+              <Text strong>
+                Story points
+              </Text>
 
               <Select<number>
                 value={storyPoints}
@@ -355,6 +460,7 @@ const IssueCard = ({
             </div>
           </div>
 
+
           <div
             style={{
               display: 'flex',
@@ -362,12 +468,16 @@ const IssueCard = ({
               gap: 8,
             }}
           >
-            <Text strong>Status</Text>
+            <Text strong>
+              Status
+            </Text>
 
             <Space wrap size={8}>
               <Button
                 type="default"
-                onClick={() => changeState('To Do')}
+                onClick={() =>
+                  changeState('To Do')
+                }
                 style={{
                   borderColor:
                     status === 'To Do'
@@ -384,24 +494,30 @@ const IssueCard = ({
                     width: 10,
                     height: 10,
                     borderRadius: '50%',
-                    backgroundColor: '#9ca3af',
+                    backgroundColor:
+                      '#9ca3af',
                   }}
                 />
+
                 To Do
               </Button>
 
               <Button
                 type="default"
                 onClick={() =>
-                  changeState('In Progress')
+                  changeState(
+                    'In Progress'
+                  )
                 }
                 style={{
                   borderColor:
-                    status === 'In Progress'
+                    status ===
+                    'In Progress'
                       ? '#facc15'
                       : '#d9d9d9',
                   backgroundColor:
-                    status === 'In Progress'
+                    status ===
+                    'In Progress'
                       ? '#fefce8'
                       : '#fff',
                 }}
@@ -411,24 +527,30 @@ const IssueCard = ({
                     width: 10,
                     height: 10,
                     borderRadius: '50%',
-                    backgroundColor: '#eab308',
+                    backgroundColor:
+                      '#eab308',
                   }}
                 />
+
                 In Progress
               </Button>
 
               <Button
                 type="default"
                 onClick={() =>
-                  changeState('In Review')
+                  changeState(
+                    'In Review'
+                  )
                 }
                 style={{
                   borderColor:
-                    status === 'In Review'
+                    status ===
+                    'In Review'
                       ? '#60a5fa'
                       : '#d9d9d9',
                   backgroundColor:
-                    status === 'In Review'
+                    status ===
+                    'In Review'
                       ? '#eff6ff'
                       : '#fff',
                 }}
@@ -438,15 +560,19 @@ const IssueCard = ({
                     width: 10,
                     height: 10,
                     borderRadius: '50%',
-                    backgroundColor: '#3b82f6',
+                    backgroundColor:
+                      '#3b82f6',
                   }}
                 />
+
                 In Review
               </Button>
 
               <Button
                 type="default"
-                onClick={() => changeState('Done')}
+                onClick={() =>
+                  changeState('Done')
+                }
                 style={{
                   borderColor:
                     status === 'Done'
@@ -463,9 +589,11 @@ const IssueCard = ({
                     width: 10,
                     height: 10,
                     borderRadius: '50%',
-                    backgroundColor: '#22c55e',
+                    backgroundColor:
+                      '#22c55e',
                   }}
                 />
+
                 Done
               </Button>
             </Space>
@@ -478,12 +606,16 @@ const IssueCard = ({
               gap: 8,
             }}
           >
-            <Text strong>Priority</Text>
+            <Text strong>
+              Priority
+            </Text>
 
             <Space wrap size={8}>
               <Button
                 type="default"
-                onClick={() => setPriority('Low')}
+                onClick={() =>
+                  setPriority('Low')
+                }
                 style={{
                   borderColor:
                     priority === 'Low'
@@ -500,15 +632,19 @@ const IssueCard = ({
                     width: 10,
                     height: 10,
                     borderRadius: '50%',
-                    backgroundColor: '#22c55e',
+                    backgroundColor:
+                      '#22c55e',
                   }}
                 />
+
                 Low
               </Button>
 
               <Button
                 type="default"
-                onClick={() => setPriority('Medium')}
+                onClick={() =>
+                  setPriority('Medium')
+                }
                 style={{
                   borderColor:
                     priority === 'Medium'
@@ -525,15 +661,19 @@ const IssueCard = ({
                     width: 10,
                     height: 10,
                     borderRadius: '50%',
-                    backgroundColor: '#eab308',
+                    backgroundColor:
+                      '#eab308',
                   }}
                 />
+
                 Medium
               </Button>
 
               <Button
                 type="default"
-                onClick={() => setPriority('High')}
+                onClick={() =>
+                  setPriority('High')
+                }
                 style={{
                   borderColor:
                     priority === 'High'
@@ -550,13 +690,16 @@ const IssueCard = ({
                     width: 10,
                     height: 10,
                     borderRadius: '50%',
-                    backgroundColor: '#ef4444',
+                    backgroundColor:
+                      '#ef4444',
                   }}
                 />
+
                 High
               </Button>
             </Space>
           </div>
+
 
           <div
             style={{
@@ -566,6 +709,7 @@ const IssueCard = ({
               gap: 16,
             }}
           >
+
             <div
               style={{
                 display: 'flex',
@@ -573,10 +717,14 @@ const IssueCard = ({
                 gap: 8,
               }}
             >
-              <Text strong>Assignee</Text>
+              <Text strong>
+                Assignee
+              </Text>
 
               <Select
-                value={assignee ?? 'unassigned'}
+                value={
+                  assignee ?? 'unassigned'
+                }
                 onChange={(value) => {
                   setAssignee(
                     value === 'unassigned'
@@ -591,6 +739,7 @@ const IssueCard = ({
               />
             </div>
 
+
             <div
               style={{
                 display: 'flex',
@@ -598,7 +747,9 @@ const IssueCard = ({
                 gap: 8,
               }}
             >
-              <Text strong>Epic</Text>
+              <Text strong>
+                Epic
+              </Text>
 
               <Select
                 value={epic}
@@ -608,21 +759,28 @@ const IssueCard = ({
                 }}
                 options={[
                   {
-                    value: 'Ticket Experience',
-                    label: 'Ticket Experience',
+                    value:
+                      'Ticket Experience',
+                    label:
+                      'Ticket Experience',
                   },
                   {
-                    value: 'Board & Cards',
-                    label: 'Board & Cards',
+                    value:
+                      'Board & Cards',
+                    label:
+                      'Board & Cards',
                   },
                   {
-                    value: 'Auth & Access',
-                    label: 'Auth & Access',
+                    value:
+                      'Auth & Access',
+                    label:
+                      'Auth & Access',
                   },
                 ]}
               />
             </div>
           </div>
+
 
           <div
             style={{
@@ -631,33 +789,44 @@ const IssueCard = ({
               gap: 8,
             }}
           >
-            <Text strong>Sprint</Text>
+            <Text strong>
+              Sprint
+            </Text>
 
             <Select
               allowClear
               placeholder="Select sprint"
-              value={sprint ?? undefined}
+              value={
+                sprint ?? undefined
+              }
               onChange={(value) => {
-                setSprint(value ?? null)
+                setSprint(
+                  value ?? null
+                )
               }}
               style={{
                 width: '100%',
               }}
-              options={sprints.map((item) => ({
-                value: item._id,
-                label: item.name,
-              }))}
+              options={sprints.map(
+                (item) => ({
+                  value: item._id,
+                  label: item.name,
+                })
+              )}
             />
           </div>
         </div>
 
+
         <div
           style={{
             display: 'flex',
-            justifyContent: 'flex-end',
+            justifyContent:
+              'flex-end',
             gap: 12,
             padding: '16px 24px',
-            borderTop: '1px solid #e5e7eb',
+            borderTop:
+              '1px solid #e5e7eb',
           }}
         >
           <Button onClick={onClose}>
@@ -668,7 +837,9 @@ const IssueCard = ({
             type="primary"
             onClick={handleSubmit}
           >
-            {editId ? 'Update issue' : 'Create issue'}
+            {editId
+              ? 'Update issue'
+              : 'Create issue'}
           </Button>
         </div>
       </div>

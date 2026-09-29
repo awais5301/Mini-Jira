@@ -50,7 +50,6 @@ const Card = ({
   Issuekey,
   onEdit,
   sprint,
-  currentSprint,
 }: Props) => {
   const [sprints, setSprints] = useState<Sprint[]>([]);
 
@@ -98,12 +97,7 @@ const Card = ({
     ).toUpperCase();
   };
 
-  const sprintName = sprints.find(
-    (item) => item._id === sprint
-  )?.name;
 
-  const showSprintName =
-    sprintName && sprint !== currentSprint;
 
   return (
     <AntCard
@@ -232,27 +226,24 @@ const Card = ({
           {description}
         </Paragraph>
 
-        {showSprintName && (
-          <div className="flex gap-2 items-center">
-          <Text
-            type="secondary"
-            className="font-bold"
-            style={{
-              fontSize: 12,
-            }}
-          >
-            Sprint
-          </Text>
-          <Text
-            type="secondary"
-            style={{
-              fontSize: 11,
-            }}
-          >
-            {sprintName}
-          </Text>
-          </div>
-        )}
+       {sprint?.name && (
+  <div className="flex gap-2 items-center">
+    <Text
+      type="secondary"
+      className="font-bold"
+      style={{ fontSize: 12 }}
+    >
+      Sprint
+    </Text>
+
+    <Text
+      type="secondary"
+      style={{ fontSize: 11 }}
+    >
+      {sprint.name}
+    </Text>
+  </div>
+)}
       </Space>
 
       <div

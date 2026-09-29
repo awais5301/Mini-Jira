@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 const SprintSchema = new mongoose.Schema({
     name: {
         type: String,
-        require: true,
+        required: true,
     },
     startDate: {
         type: Date,
@@ -24,7 +24,7 @@ const SprintSchema = new mongoose.Schema({
         ref: 'User',
         required: true,
     },
-    
+
 }, {
     timestamps: true
 });

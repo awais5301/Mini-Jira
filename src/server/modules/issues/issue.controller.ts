@@ -1,171 +1,49 @@
-
 import mongoose from 'mongoose'
-import comments from '../comments/comments.model.js'
-import Issue from './issue.model.js'
 import type { Request, Response } from 'express'
 
-const searchIssue = async ( req:Request, res:Response ) => {
-  try{
-    const search = req.query.q as string
+import Issue from './issue.model.js'
+import comments from '../comments/comments.model.js'
 
-    if(!search || !search.trim()){
-      return res.status(400).json({
-        message: 'empty query'
-      })
-    }
 
-    const issues = await Issue.find({
-      $or: [
-        {
-          title:{
-            $regex: search.trim(),
-            $options: 'i',
-          },
-
-        },
-        {
-          description:{
-            $regex: search.trim(),
-            $options: 'i',
-          },
-        },
-      ],
-    })
-
+const getIssue = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const issues = await Issue.find()
+      .populate(
+        'assignee',
+        'Username Email role Avatar'
+      )
+      .populate(
+        'createdBy',
+        'Username Email role Avatar'
+      )
+      .populate(
+        'sprint',
+        'name startDate enddate status'
+      )
+      .sort({ createdAt: -1 })
 
     return res.status(200).json(issues)
-   }catch(error){
-    console.log(error)
-    res.status(500).json({
-      message: 'search error'
-    })
-  }
-}
-const createIssue = async (req: Request, res: Response) => {
-  try {
-    if (!req.user) {
-      return res.status(401).json({
-        message: 'User not authenticated',
-      })
-    }
 
-    const lastIssue = await Issue.findOne({
-      key: /^BOARD-\d{3}$/,
-    }).sort({ key: -1 })
-
-    let nextNumber = 1
-
-    if (lastIssue) {
-      const lastNumber = Number(lastIssue.key.split('-')[1])
-      nextNumber = lastNumber + 1
-    }
-
-    const key = `BOARD-${String(nextNumber).padStart(3, '0')}`
-
-    const issue = await Issue.create({
-      ...req.body,
-      key,
-      createdBy: req.user._id,
-    })
-
-    res.status(201).json(issue)
   } catch (error) {
-    console.log(error)
-    res.status(500).json({
-      message: 'Unable to create',
-    })
-  }
-}
 
-
-const getIssue = async (req: Request, res: Response) => {
-  try {
-    console.log('USER:', req.user)
-
-    if (!req.user) {
-      return res.status(401).json({
-        message: 'User not authenticated',
-      })
-    }
-
-    let issues
-
-    if (req.user.role === 'admin') {
-      issues = await Issue.find()
-    } else {
-      issues = await Issue.find({
-        assignee: req.user._id,
-      })
-    }
-
-    console.log('FILTERED ISSUES:', issues)
-
-    return res.status(200).json(issues)
-  } catch (error) {
     console.log('GET ISSUES ERROR:', error)
 
     return res.status(500).json({
-      message: 'Unable to read Issue',
+      message: 'Unable to get issues',
     })
   }
 }
 
-const getIssueById = async (req: Request, res: Response) => {
-  try{
 
-    const issue = await Issue.findById(req.params.id).populate(
-      'assignee',
-      'Username Email role Avatar'
-    ).populate('createdBy','Username Email role Avatar')
-
-    if(!issue){
-      return res.status(404).json({
-        message: 'unable to find issue'
-      })
-    }
-
-    return res.status(200).json(issue)
-
-  }catch(error){
-    res.status(500).json({
-      message: 'nuable to get issue by id'
-    })
-    console.log(error)
-  }
-}
-
-const updateIssue = async (req: Request, res: Response) => {
-    try {
-        const id = req.params.id;
-        const update = req.body
-        const updateissue = await Issue.findByIdAndUpdate(id, update, {
-            new: true,
-        });
-
-        if (!updateissue) {
-            return res.status(404).json({
-                message: "To Do not found"
-            })
-        }
-
-
-        res.status(200).json({
-            message: 'Edited',
-            issue: updateissue,
-        })
-
-        console.log(updateissue)
-    } catch (error) {
-        res.status(500).json({
-            message: "Unable to edit/update"
-        })
-        console.log(error)
-    }
-}
-
-
-const deleteissue = async (req: Request, res: Response) => {
+const getIssueById = async (
+  req: Request,
+  res: Response
+) => {
   try {
+
     const id = req.params.id
 
     if (!id || Array.isArray(id)) {
@@ -180,24 +58,493 @@ const deleteissue = async (req: Request, res: Response) => {
       })
     }
 
-    const deletedIssue = await Issue.findByIdAndDelete(id)
+    const issue = await Issue.findById(id)
+      .populate(
+        'assignee',
+        'Username Email role Avatar'
+      )
+      .populate(
+        'createdBy',
+        'Username Email role Avatar'
+      )
+      .populate(
+        'sprint',
+        'name startDate enddate status'
+      )
 
-    if (!deletedIssue) {
+    if (!issue) {
       return res.status(404).json({
         message: 'Issue not found',
       })
     }
 
-    await comments.deleteMany({
-      issue: new mongoose.Types.ObjectId(id),
+    return res.status(200).json(issue)
+
+  } catch (error) {
+
+    console.log('GET ISSUE ERROR:', error)
+
+    return res.status(500).json({
+      message: 'Unable to get issue',
+    })
+  }
+}
+
+
+const searchIssue = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+
+    const search = String(req.query.q ?? '').trim()
+
+    if (!search) {
+      return res.status(200).json([])
+    }
+
+    const issues = await Issue.find({
+      $or: [
+        {
+          title: {
+            $regex: search,
+            $options: 'i',
+          },
+        },
+        {
+          description: {
+            $regex: search,
+            $options: 'i',
+          },
+        },
+        {
+          key: {
+            $regex: search,
+            $options: 'i',
+          },
+        },
+      ],
+    })
+      .populate(
+        'assignee',
+        'Username Email role Avatar'
+      )
+      .populate(
+        'createdBy',
+        'Username Email role Avatar'
+      )
+      .populate(
+        'sprint',
+        'name startDate enddate status'
+      )
+      .sort({ createdAt: -1 })
+
+    return res.status(200).json(issues)
+
+  } catch (error) {
+
+    console.log('SEARCH ISSUE ERROR:', error)
+
+    return res.status(500).json({
+      message: 'Unable to search issues',
+    })
+  }
+}
+
+
+
+const createIssue = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+
+    if (!req.user) {
+      return res.status(401).json({
+        message: 'User not authenticated',
+      })
+    }
+
+    console.log('CREATE ISSUE BODY:', req.body)
+    console.log('CREATE ISSUE USER:', req.user)
+
+
+
+    const existingIssues = await Issue.find(
+      {
+        key: /^BOARD-\d+$/,
+      },
+      {
+        key: 1,
+      }
+    ).lean()
+
+    let nextNumber = 1
+
+    for (const issue of existingIssues) {
+
+      const number = Number(
+        issue.key.split('-')[1]
+      )
+
+      if (
+        Number.isFinite(number) &&
+        number >= nextNumber
+      ) {
+        nextNumber = number + 1
+      }
+    }
+
+
+    const key =
+      `BOARD-${String(nextNumber).padStart(3, '0')}`
+
+
+    console.log('NEW ISSUE KEY:', key)
+
+
+    const assignee =
+      req.body.assignee === 'unassigned'
+        ? null
+        : req.body.assignee ?? null
+
+
+    const issue = await Issue.create({
+
+      title: req.body.title,
+
+      description: req.body.description,
+
+      status: req.body.status ?? 'To Do',
+
+      type: req.body.type,
+
+      storyPoints:
+        Number.isFinite(Number(req.body.storyPoints))
+          ? Number(req.body.storyPoints)
+          : 5,
+
+      priority: req.body.priority,
+
+      assignee,
+
+      epic: req.body.epic,
+
+      sprint: req.body.sprint ?? null,
+
+      key,
+
+      createdBy: req.user._id,
+
+      startDate: new Date(),
+
+      endDate: null,
     })
 
-    return res.status(200).json({
-      message: 'Issue and comments deleted successfully',
-      data: deletedIssue,
-    })
+
+    const populatedIssue =
+      await Issue.findById(issue._id)
+        .populate(
+          'assignee',
+          'Username Email role Avatar'
+        )
+        .populate(
+          'createdBy',
+          'Username Email role Avatar'
+        )
+        .populate(
+          'sprint',
+          'name startDate enddate status'
+        )
+
+
+    console.log(
+      'ISSUE CREATED:',
+      populatedIssue
+    )
+
+
+    return res.status(201).json(
+      populatedIssue
+    )
+
   } catch (error) {
-    console.log(error)
+
+    console.log(
+      'CREATE ISSUE ERROR:',
+      error
+    )
+
+    return res.status(500).json({
+      message: 'Unable to create',
+    })
+  }
+}
+
+
+const updateIssue = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+
+    const id = req.params.id
+
+
+    if (!id || Array.isArray(id)) {
+      return res.status(400).json({
+        message: 'Invalid issue id',
+      })
+    }
+
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: 'Invalid issue id',
+      })
+    }
+
+
+
+    const existingIssue =
+      await Issue.findById(id)
+
+
+    if (!existingIssue) {
+      return res.status(404).json({
+        message: 'Issue not found',
+      })
+    }
+
+
+    const update = {
+      ...req.body,
+    }
+
+
+
+    delete update.startDate
+    delete update.endDate
+
+
+     if (
+      update.assignee === 'unassigned'
+    ) {
+      update.assignee = null
+    }
+
+    if (
+      update.status === 'Done' &&
+      existingIssue.status !== 'Done' &&
+      !existingIssue.endDate
+    ) {
+
+      update.endDate = new Date()
+    }
+
+    if (
+      update.status !== undefined &&
+      update.status !== 'Done'
+    ) {
+
+      update.endDate = null
+    }
+
+    const updatedIssue =
+      await Issue.findByIdAndUpdate(
+        id,
+        update,
+        {
+          new: true,
+          runValidators: true,
+        }
+      )
+        .populate(
+          'assignee',
+          'Username Email role Avatar'
+        )
+        .populate(
+          'createdBy',
+          'Username Email role Avatar'
+        )
+        .populate(
+          'sprint',
+          'name startDate enddate status'
+        )
+
+
+    return res.status(200).json({
+      message: 'Edited',
+      issue: updatedIssue,
+    })
+
+  } catch (error) {
+
+    console.log(
+      'UPDATE ISSUE ERROR:',
+      error
+    )
+
+    return res.status(500).json({
+      message: 'Unable to edit/update',
+    })
+  }
+}
+
+
+const updateIssueStatus = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+
+    const id = req.params.id
+
+    const { status } = req.body
+
+
+    if (!id || Array.isArray(id)) {
+      return res.status(400).json({
+        message: 'Invalid issue id',
+      })
+    }
+
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: 'Invalid issue id',
+      })
+    }
+
+
+    const existingIssue =
+      await Issue.findById(id)
+
+
+    if (!existingIssue) {
+      return res.status(404).json({
+        message: 'Issue not found',
+      })
+    }
+
+
+    const updateData: {
+      status: string
+      endDate?: Date | null
+    } = {
+      status,
+    }
+
+    if (
+      status === 'Done' &&
+      existingIssue.status !== 'Done'
+    ) {
+
+      updateData.endDate = new Date()
+    }
+
+    if (
+      status !== 'Done'
+    ) {
+
+      updateData.endDate = null
+    }
+
+
+    const updatedIssue =
+      await Issue.findByIdAndUpdate(
+        id,
+        updateData,
+        {
+          new: true,
+          runValidators: true,
+        }
+      )
+        .populate(
+          'assignee',
+          'Username Email role Avatar'
+        )
+        .populate(
+          'createdBy',
+          'Username Email role Avatar'
+        )
+        .populate(
+          'sprint',
+          'name startDate enddate status'
+        )
+
+
+    return res.status(200).json({
+      message: 'Status updated',
+      issue: updatedIssue,
+    })
+
+  } catch (error) {
+
+    console.log(
+      'UPDATE STATUS ERROR:',
+      error
+    )
+
+    return res.status(500).json({
+      message: 'Unable to update status',
+    })
+  }
+}
+
+
+const deleteissue = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+
+    const id = req.params.id
+
+
+    if (!id || Array.isArray(id)) {
+      return res.status(400).json({
+        message: 'Invalid issue id',
+      })
+    }
+
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: 'Invalid issue id',
+      })
+    }
+
+
+    const issue =
+      await Issue.findById(id)
+
+
+    if (!issue) {
+      return res.status(404).json({
+        message: 'Issue not found',
+      })
+    }
+
+
+
+    await comments.deleteMany({
+      issue: id,
+    })
+
+    await Issue.findByIdAndDelete(id)
+
+
+    return res.status(200).json({
+      message: 'Issue deleted successfully',
+    })
+
+  } catch (error) {
+
+    console.log(
+      'DELETE ISSUE ERROR:',
+      error
+    )
 
     return res.status(500).json({
       message: 'Unable to delete issue',
@@ -205,4 +552,12 @@ const deleteissue = async (req: Request, res: Response) => {
   }
 }
 
-export { getIssueById, createIssue, getIssue, updateIssue ,deleteissue, searchIssue};
+export {
+  getIssue,
+  getIssueById,
+  searchIssue,
+  createIssue,
+  updateIssue,
+  updateIssueStatus,
+  deleteissue,
+}

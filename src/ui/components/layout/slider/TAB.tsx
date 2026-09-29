@@ -1,16 +1,81 @@
-interface props {
+interface Props {
   Text: string
   classname: string
-  heading: string
+
   svg: string
   active: boolean
-  onclick: ()=> void
+  onclick: () => void
 }
-const TAB = ({ Text , classname , heading , svg, active, onclick}: props) => {
+
+const TAB = ({
+  Text,
+  classname,
+  svg,
+  active,
+  onclick,
+}: Props) => {
   return (
-    <div onClick={onclick} >
-      <p  className="text-gray-500 text-xs font-bold p-[clamp(1rem,1.5vw,2rem)]">{heading}</p>
-      <h1   className={ ` ${active ? `bg-[#1677ff] ` : `hover:bg-gray-400`} cursor-pointer text-white h-[5dvh] p-[clamp(0rem,1vw,1rem)] ${classname} mx-auto rounded flex  items-center text-sm items`}><span>{svg}</span>{Text}</h1>
+    <div className="mb-1">
+
+
+      <div
+        onClick={onclick}
+        className={`
+          ${classname}
+          mx-auto
+          h-[5vh]
+          min-h-[38px]
+          px-3
+          rounded-lg
+          cursor-pointer
+          flex
+          items-center
+          gap-2.5
+          text-sm
+          font-medium
+          transition-all
+          duration-200
+          select-none
+
+          ${
+            active
+              ? `
+                bg-[#1677ff]
+                text-white
+                shadow-[0_4px_12px_rgba(22,119,255,0.25)]
+              `
+              : `
+                text-gray-400
+                hover:bg-white/6
+                hover:text-gray-100
+              `
+          }
+        `}
+      >
+
+        <span
+          className={`
+            shrink-0
+            flex
+            items-center
+            justify-center
+            ${
+              active
+                ? "text-white"
+                : "text-gray-500"
+            }
+          `}
+        >
+          {svg}
+        </span>
+
+
+
+        <span className="truncate">
+          {Text}
+        </span>
+
+      </div>
     </div>
   )
 }

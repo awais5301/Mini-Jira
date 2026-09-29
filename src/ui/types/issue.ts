@@ -1,6 +1,6 @@
 export interface Issue {
-  key: string
   _id: string
+  key: string
   title: string
   description: string
   status: 'To Do' | 'In Progress' | 'In Review' | 'Done'
@@ -8,26 +8,43 @@ export interface Issue {
   storyPoints: number
   priority: 'Low' | 'Medium' | 'High'
 
-  assignee: string | {
-    Avatar: string
-    _id: string
-    Username: string
-    Email: string
-    role: string
-  }
-
-  createdBy: string | {
-    Avatar: string
-    _id: string
-    Username: string
-    Email: string
-    role: string
-  }
+  assignee:
+    | string
+    | {
+        _id: string
+        Username: string
+        Email: string
+        Avatar: string
+        role: string
+      }
+    | null
 
   epic: string
 
-  sprint: string | {
-    _id: string
-    name: string
-  }
+  createdBy:
+    | string
+    | {
+        _id: string
+        Username: string
+        Email: string
+        Avatar: string
+        role: string
+      }
+
+  sprint:
+    | string
+    | {
+        _id: string
+        name: string
+        startDate: string
+        enddate: string
+        status: string
+      }
+    | null
+
+  startDate: string
+  endDate: string | null
+
+  createdAt?: string
+  updatedAt?: string
 }
