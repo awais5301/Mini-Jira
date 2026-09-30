@@ -7,4 +7,11 @@ export interface Sprint {
   createdBy: string
   createdAt: string
   updatedAt: string
+  project:
+    | string
+    | {
+        _id: string
+        Tittle: string
+        subtittle: string
+      }
 }

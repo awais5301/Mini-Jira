@@ -18,7 +18,9 @@
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-router": "^1.170.38",
     "antd": "^6.6.4",
+    "apexcharts": "^7.6.1",
     "react": "^19.2.8",
+    "react-apexcharts": "^2.1.1",
     "react-dom": "^19.2.8",
     "recharts": "^3.10.1",
     "tailwindcss": "^4.3.3"

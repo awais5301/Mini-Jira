@@ -24,6 +24,11 @@ const SprintSchema = new mongoose.Schema({
         ref: 'User',
         required: true,
     },
+project: {
+    type: mongoose.Schema.ObjectId,
+    ref: 'project',
+    required: true,
+},
 
 }, {
     timestamps: true

@@ -1,14 +1,30 @@
-interface props {
-    classname?: string
+interface Props {
+  classname?: string
 }
-const Section = ({classname = 'w-1/10'}: props) => {
+
+const Section = ({ classname = 'w-full' }: Props) => {
   return (
+    <div
+      className={`
+        ${classname}
+        mx-auto
+        rounded-xl
+        bg-[#232428]
+        border border-white/[0.06]
+        px-4 py-3
+        flex flex-col justify-center
+        transition-all duration-200
+        hover:bg-[#292a2f]
+      `}
+    >
+      <p className="text-white text-sm font-medium leading-5">
+        PBG Web Rebuild
+      </p>
 
-    <div className={`bg-[#232428] h-[10dvh] p-[clamp(0rem,1vw,1rem)] ${classname} mx-auto rounded-xl flex flex-col justify-center `}>
-      <p className="text-white text-sm">PBG Web Rebuild</p>
-      <p className="text-gray-500 text-xs">PBG . Software project</p>
+      <p className="text-white/40 text-xs mt-1">
+        PBG · Software Project
+      </p>
     </div>
-
   )
 }
 

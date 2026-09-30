@@ -1,5 +1,7 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
+
 import { getIssueById } from '../../api/issue.api'
+
 import type { Issue } from '../../types/issue'
 
 import {
@@ -12,6 +14,7 @@ import {
   Space,
   Tag,
   Typography,
+  Empty,
 } from 'antd'
 
 import {
@@ -22,15 +25,28 @@ import {
   EditOutlined,
   FileTextOutlined,
   SendOutlined,
+  UserOutlined,
 } from '@ant-design/icons'
 
 import { useEffect, useState } from 'react'
+
 import useMe from '../../hooks/useMe'
+
 import IssueCard from '../../components/Forms/CreateIssue'
-import { getComments, postComment } from '../../api/comments.api'
+
+import {
+  getComments,
+  postComment,
+} from '../../api/comments.api'
+
 import defaultAvatar from '../../assets/default-avatar.avif'
 
-const { Title, Text, Paragraph } = Typography
+const {
+  Title,
+  Text,
+  Paragraph,
+} = Typography
+
 const { TextArea } = Input
 
 type CommentItem = {
@@ -49,36 +65,71 @@ const TicketDetails = () => {
   })
 
   const navigate = useNavigate()
+
   const { role } = useMe()
 
-  const [issue, setIssue] = useState<Issue | null>(null)
-  const [edit, setEdit] = useState<string | null>(null)
-  const [commentsList, setCommentsList] = useState<CommentItem[]>([])
+  const [issue, setIssue] =
+    useState<Issue | null>(null)
+
+  const [edit, setEdit] =
+    useState<string | null>(null)
+
+  const [commentsList, setCommentsList] =
+    useState<CommentItem[]>([])
+
   const [form] = Form.useForm()
 
-  const editbutton = (issueId: string) => {
+  // ======================================================
+  // EDIT
+  // ======================================================
+
+  const editbutton = (
+    issueId: string,
+  ) => {
     setEdit(issueId)
   }
 
-  const getTimeAgo = (date: string) => {
-    const now = new Date().getTime()
-    const created = new Date(date).getTime()
+  // ======================================================
+  // TIME AGO
+  // ======================================================
 
-    const seconds = Math.floor((now - created) / 1000)
-    const minutes = Math.floor(seconds / 60)
-    const hours = Math.floor(minutes / 60)
-    const days = Math.floor(hours / 24)
+  const getTimeAgo = (
+    date: string,
+  ) => {
+    const now = new Date().getTime()
+    const created =
+      new Date(date).getTime()
+
+    const seconds = Math.floor(
+      (now - created) / 1000,
+    )
+
+    const minutes = Math.floor(
+      seconds / 60,
+    )
+
+    const hours = Math.floor(
+      minutes / 60,
+    )
+
+    const days = Math.floor(
+      hours / 24,
+    )
 
     if (seconds < 60) {
       return 'just now'
     }
 
     if (minutes < 60) {
-      return `${minutes} min${minutes !== 1 ? 's' : ''} ago`
+      return `${minutes} min${
+        minutes !== 1 ? 's' : ''
+      } ago`
     }
 
     if (hours < 24) {
-      return `${hours} hour${hours !== 1 ? 's' : ''} ago`
+      return `${hours} hour${
+        hours !== 1 ? 's' : ''
+      } ago`
     }
 
     if (days === 1) {
@@ -88,10 +139,16 @@ const TicketDetails = () => {
     return `${days} days ago`
   }
 
+  // ======================================================
+  // FETCH ISSUE
+  // ======================================================
+
   useEffect(() => {
     const fetchIssue = async () => {
       try {
-        const data = await getIssueById(id)
+        const data =
+          await getIssueById(id)
+
         setIssue(data)
       } catch (error) {
         console.log(error)
@@ -101,10 +158,20 @@ const TicketDetails = () => {
     fetchIssue()
   }, [id])
 
-  const fetchComment = async (issueId: string) => {
+  // ======================================================
+  // FETCH COMMENTS
+  // ======================================================
+
+  const fetchComment = async (
+    issueId: string,
+  ) => {
     try {
-      const data = await getComments(issueId)
-      setCommentsList(data as CommentItem[])
+      const data =
+        await getComments(issueId)
+
+      setCommentsList(
+        data as CommentItem[],
+      )
     } catch (error) {
       console.log(error)
     }
@@ -114,515 +181,746 @@ const TicketDetails = () => {
     fetchComment(id)
   }, [id])
 
-  const handlecommet = async (values: { comment: string }) => {
+  // ======================================================
+  // ADD COMMENT
+  // ======================================================
+
+  const handlecommet = async (
+    values: {
+      comment: string
+    },
+  ) => {
     try {
-      await postComment(id, values.comment)
+      await postComment(
+        id,
+        values.comment,
+      )
+
       await fetchComment(id)
+
       form.resetFields()
     } catch (error) {
       console.log(error)
     }
   }
 
+  // ======================================================
+  // AVATARS
+  // ======================================================
+
   const assigneeAvatar =
-    typeof issue?.assignee === 'object' &&
+    typeof issue?.assignee ===
+      'object' &&
     issue.assignee?.Avatar
       ? issue.assignee.Avatar
       : defaultAvatar
 
   const createdByAvatar =
-    typeof issue?.createdBy === 'object' &&
+    typeof issue?.createdBy ===
+      'object' &&
     issue.createdBy?.Avatar
       ? issue.createdBy.Avatar
       : defaultAvatar
 
+  // ======================================================
+  // USERNAMES
+  // ======================================================
+
+  const assigneeName =
+    typeof issue?.assignee ===
+    'object'
+      ? String(
+          issue.assignee?.Username ??
+            '',
+        )
+      : String(
+          issue?.assignee ?? '',
+        )
+
+  const createdByName =
+    typeof issue?.createdBy ===
+    'object'
+      ? String(
+          issue.createdBy?.Username ??
+            '',
+        )
+      : String(
+          issue?.createdBy ?? '',
+        )
+
+  // ======================================================
+  // UI
+  // ======================================================
+
   return (
-    <div
-      style={{
-        padding: 'clamp(1rem, 2vw, 2rem)',
-        maxWidth: 1200,
-        margin: '0 auto',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 24,
-        }}
-      >
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:px-8">
+
+      {/* ==================================================
+          TOP BAR
+      ================================================== */}
+
+      <div className="mb-5 flex items-center justify-between">
+
         <Button
-          onClick={() => {
+          type="text"
+          icon={<ArrowLeftOutlined />}
+          onClick={() =>
             navigate({
               to: '/',
             })
-          }}
-          type="text"
-          icon={<ArrowLeftOutlined />}
-          style={{
-            padding: 0,
-            fontWeight: 500,
-          }}
+          }
+          className="
+            !flex
+            !items-center
+            !gap-1
+            !px-2
+            !text-sm
+            !text-gray-500
+            hover:!bg-gray-100
+            hover:!text-gray-800
+          "
         >
           Back to Board
         </Button>
 
-        <Tag
-          color="blue"
-          style={{
-            margin: 0,
-            fontSize: 13,
-            padding: '4px 10px',
-          }}
-        >
-          {issue?.key}
-        </Tag>
+        {issue?.key && (
+          <Tag
+            color="blue"
+            className="
+              !mr-0
+              !rounded-md
+              !border-0
+              !px-2.5
+              !py-1
+              !text-xs
+              !font-semibold
+            "
+          >
+            {issue.key}
+          </Tag>
+        )}
       </div>
 
+      {/* ==================================================
+          MAIN ISSUE CARD
+      ================================================== */}
+
       <Card
-        style={{
-          borderRadius: 12,
-          marginBottom: 20,
-        }}
+        bordered={false}
+        className="
+          !mb-5
+          !overflow-hidden
+          !rounded-xl
+          !border
+          !border-gray-200
+          !shadow-none
+        "
         styles={{
           body: {
-            padding: 'clamp(1rem, 2vw, 2rem)',
+            padding: 0,
           },
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: 16,
-          }}
-        >
-          <div style={{ flex: 1 }}>
-            <Space
-              size={8}
-              style={{
-                marginBottom: 10,
-              }}
-            >
-              <FileTextOutlined
-                style={{
-                  color: '#1677ff',
-                  fontSize: 18,
-                }}
-              />
 
-              <Text
-                type="secondary"
-                style={{
-                  fontSize: 13,
-                  fontWeight: 600,
-                }}
-              >
-                {issue?.key}
-              </Text>
-            </Space>
+        {/* ISSUE HEADER */}
 
-            <Title
-              level={2}
-              style={{
-                margin: 0,
-                fontSize: 'clamp(1.3rem, 2vw, 1.8rem)',
-              }}
-            >
-              {issue?.title}
-            </Title>
-          </div>
+        <div className="px-5 py-5 sm:px-7 sm:py-6">
 
-          {role === 'admin' && (
-            <Button
-              icon={<EditOutlined />}
-              type="default"
-              onClick={() => editbutton(id)}
-            >
-              Edit
-            </Button>
-          )}
-        </div>
+          <div className="flex items-start justify-between gap-4">
 
-        <Divider />
+            <div className="min-w-0 flex-1">
 
-        <div>
-          <Text
-            strong
-            style={{
-              display: 'block',
-              marginBottom: 10,
-              fontSize: 15,
-            }}
-          >
-            Description
-          </Text>
+              <div className="mb-2 flex items-center gap-2">
 
-          <Paragraph
-            type="secondary"
-            style={{
-              margin: 0,
-              lineHeight: 1.8,
-              fontSize: 14,
-            }}
-          >
-            {issue?.description}
-          </Paragraph>
-        </div>
-      </Card>
-
-      <Card
-        style={{
-          borderRadius: 12,
-          marginBottom: 20,
-        }}
-        styles={{
-          body: {
-            padding: 'clamp(1rem, 2vw, 1.5rem)',
-          },
-        }}
-      >
-        <Title
-          level={4}
-          style={{
-            marginTop: 0,
-            marginBottom: 20,
-          }}
-        >
-          Details
-        </Title>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns:
-              'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: 20,
-          }}
-        >
-          <div>
-            <Text
-              type="secondary"
-              style={{
-                display: 'block',
-                marginBottom: 7,
-                fontSize: 12,
-              }}
-            >
-              Status
-            </Text>
-
-            <Tag
-              color="processing"
-              icon={<ClockCircleOutlined />}
-              style={{
-                margin: 0,
-                padding: '4px 10px',
-              }}
-            >
-              {issue?.status}
-            </Tag>
-          </div>
-
-          <div>
-            <Text
-              type="secondary"
-              style={{
-                display: 'block',
-                marginBottom: 7,
-                fontSize: 12,
-              }}
-            >
-              Priority
-            </Text>
-
-            <Tag
-              color="red"
-              style={{
-                margin: 0,
-                padding: '4px 10px',
-              }}
-            >
-              {issue?.priority}
-            </Tag>
-          </div>
-
-          <div>
-            <Text
-              type="secondary"
-              style={{
-                display: 'block',
-                marginBottom: 7,
-                fontSize: 12,
-              }}
-            >
-              Type
-            </Text>
-
-            <Space size={6}>
-              <BugOutlined />
-              <Text>{issue?.type}</Text>
-            </Space>
-          </div>
-
-          <div>
-            <Text
-              type="secondary"
-              style={{
-                display: 'block',
-                marginBottom: 7,
-                fontSize: 12,
-              }}
-            >
-              Assignee
-            </Text>
-
-            <Space size={8}>
-              <Avatar
-                size={28}
-                src={assigneeAvatar}
-              />
-
-              <Text>
-                {typeof issue?.assignee === 'object'
-                  ? String(
-                      issue.assignee?.Username ?? '',
-                    )
-                  : String(issue?.assignee ?? '')}
-              </Text>
-            </Space>
-          </div>
-
-          <div>
-            <Text
-              type="secondary"
-              style={{
-                display: 'block',
-                marginBottom: 7,
-                fontSize: 12,
-              }}
-            >
-              Epic
-            </Text>
-
-            <Tag
-              color="purple"
-              style={{
-                margin: 0,
-              }}
-            >
-              {issue?.epic}
-            </Tag>
-          </div>
-
-          <div>
-            <Text
-              type="secondary"
-              style={{
-                display: 'block',
-                marginBottom: 7,
-                fontSize: 12,
-              }}
-            >
-              Created By
-            </Text>
-
-            <Space size={8}>
-              <Avatar
-                size={28}
-                src={createdByAvatar}
-              />
-
-              <Text>
-                {typeof issue?.createdBy === 'object'
-                  ? String(
-                      issue.createdBy?.Username ?? '',
-                    )
-                  : String(issue?.createdBy ?? '')}
-              </Text>
-            </Space>
-          </div>
-        </div>
-      </Card>
-
-      <Card
-        style={{
-          borderRadius: 12,
-        }}
-        styles={{
-          body: {
-            padding: 'clamp(1rem, 2vw, 1.5rem)',
-          },
-        }}
-      >
-        <Space
-          size={8}
-          style={{
-            marginBottom: 20,
-          }}
-        >
-          <CommentOutlined
-            style={{
-              color: '#1677ff',
-              fontSize: 18,
-            }}
-          />
-
-          <Title
-            level={4}
-            style={{
-              margin: 0,
-            }}
-          >
-            Comments
-          </Title>
-
-          <Tag
-            style={{
-              margin: 0,
-            }}
-          >
-            {commentsList.length}
-          </Tag>
-        </Space>
-
-        <Space
-          orientation="vertical"
-          size={20}
-          style={{
-            width: '100%',
-          }}
-        >
-          {commentsList.map((comment) => (
-            <div key={comment._id}>
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 12,
-                  alignItems: 'flex-start',
-                }}
-              >
-                <Avatar
-                  size={36}
-                  src={
-                    comment?.createdBy?.Avatar &&
-                    comment.createdBy.Avatar.trim() !== ''
-                      ? comment.createdBy.Avatar
-                      : defaultAvatar
-                  }
-                  style={{
-                    flexShrink: 0,
-                  }}
-                />
-
-                <div
-                  style={{
-                    flex: 1,
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      marginBottom: 5,
-                    }}
-                  >
-                    <Text strong>
-                      {comment?.createdBy?.Username}
-                    </Text>
-
-                    <Text
-                      type="secondary"
-                      style={{
-                        fontSize: 12,
-                      }}
-                    >
-                      {comment?.createdAt
-                        ? getTimeAgo(comment.createdAt)
-                        : ''}
-                    </Text>
-                  </div>
-
-                  <Text
-                    type="secondary"
-                    style={{
-                      lineHeight: 1.7,
-                      fontSize: 14,
-                    }}
-                  >
-                    {comment.comment}
-                  </Text>
+                <div className="
+                  flex
+                  h-7
+                  w-7
+                  items-center
+                  justify-center
+                  rounded-md
+                  bg-blue-50
+                  text-[#1677ff]
+                ">
+                  <FileTextOutlined />
                 </div>
+
+                <Text
+                  type="secondary"
+                  className="!text-xs !font-semibold"
+                >
+                  {issue?.key}
+                </Text>
+
               </div>
 
-              {comment._id !==
-                commentsList[
-                  commentsList.length - 1
-                ]?._id && (
-                <Divider
-                  style={{
-                    margin: '20px 0 0',
-                  }}
-                />
-              )}
+              <Title
+                level={2}
+                className="
+                  !mb-0
+                  !text-xl
+                  !font-semibold
+                  !text-gray-800
+                  sm:!text-2xl
+                "
+              >
+                {issue?.title}
+              </Title>
+
             </div>
-          ))}
-        </Space>
 
-        <Divider />
+            {role === 'admin' && (
+              <Button
+                icon={<EditOutlined />}
+                onClick={() =>
+                  editbutton(id)
+                }
+                className="
+                  !flex
+                  !items-center
+                  !rounded-lg
+                "
+              >
+                <span className="hidden sm:inline">
+                  Edit
+                </span>
+              </Button>
+            )}
 
-        <Form
-          form={form}
-          onFinish={handlecommet}
-        >
-          <Form.Item
-            name="comment"
-            rules={[
-              {
-                required: true,
-                message: 'Please enter a comment',
-              },
-            ]}
-            style={{
-              marginBottom: 12,
-            }}
-          >
-            <TextArea
-              placeholder="Add a comment..."
-              autoSize={{
-                minRows: 3,
-                maxRows: 6,
-              }}
-            />
-          </Form.Item>
-
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-            }}
-          >
-            <Button
-              type="primary"
-              htmlType="submit"
-              icon={<SendOutlined />}
-            >
-              Add Comment
-            </Button>
           </div>
-        </Form>
+
+          <Divider className="!my-5" />
+
+          {/* DESCRIPTION */}
+
+          <div>
+
+            <Text
+              strong
+              className="
+                !mb-2
+                !block
+                !text-sm
+                !text-gray-700
+              "
+            >
+              Description
+            </Text>
+
+            {issue?.description ? (
+              <Paragraph
+                className="
+                  !mb-0
+                  !leading-7
+                  !text-sm
+                  !text-gray-500
+                "
+              >
+                {issue.description}
+              </Paragraph>
+            ) : (
+              <Text
+                type="secondary"
+                className="!text-sm"
+              >
+                No description provided.
+              </Text>
+            )}
+
+          </div>
+
+        </div>
       </Card>
 
-      <div
-        style={{
-          marginTop: 16,
-          display: 'flex',
-          justifyContent: 'flex-end',
+      {/* ==================================================
+          DETAILS
+      ================================================== */}
+
+      <Card
+        bordered={false}
+        className="
+          !mb-5
+          !rounded-xl
+          !border
+          !border-gray-200
+          !shadow-none
+        "
+        styles={{
+          body: {
+            padding: 0,
+          },
         }}
-      />
+      >
+
+        <div className="px-5 py-5 sm:px-7 sm:py-6">
+
+          <div className="mb-5 flex items-center gap-2">
+
+            <div className="
+              flex
+              h-8
+              w-8
+              items-center
+              justify-center
+              rounded-lg
+              bg-gray-100
+              text-gray-500
+            ">
+              <FileTextOutlined />
+            </div>
+
+            <Title
+              level={4}
+              className="
+                !mb-0
+                !text-base
+                !font-semibold
+                !text-gray-800
+              "
+            >
+              Details
+            </Title>
+
+          </div>
+
+          <div className="
+            grid
+            grid-cols-1
+            gap-x-8
+            gap-y-6
+            sm:grid-cols-2
+            lg:grid-cols-3
+          ">
+
+            {/* STATUS */}
+
+            <div>
+              <Text
+                type="secondary"
+                className="
+                  !mb-2
+                  !block
+                  !text-xs
+                  !font-medium
+                "
+              >
+                Status
+              </Text>
+
+              <Tag
+                color="processing"
+                icon={
+                  <ClockCircleOutlined />
+                }
+                className="
+                  !mr-0
+                  !rounded-md
+                  !px-2.5
+                  !py-1
+                "
+              >
+                {issue?.status}
+              </Tag>
+            </div>
+
+            {/* PRIORITY */}
+
+            <div>
+              <Text
+                type="secondary"
+                className="
+                  !mb-2
+                  !block
+                  !text-xs
+                  !font-medium
+                "
+              >
+                Priority
+              </Text>
+
+              <Tag
+                color="red"
+                className="
+                  !mr-0
+                  !rounded-md
+                  !px-2.5
+                  !py-1
+                "
+              >
+                {issue?.priority}
+              </Tag>
+            </div>
+
+            {/* TYPE */}
+
+            <div>
+              <Text
+                type="secondary"
+                className="
+                  !mb-2
+                  !block
+                  !text-xs
+                  !font-medium
+                "
+              >
+                Type
+              </Text>
+
+              <Space size={7}>
+                <BugOutlined className="!text-gray-500" />
+
+                <Text className="!text-sm !text-gray-700">
+                  {issue?.type}
+                </Text>
+              </Space>
+            </div>
+
+            {/* ASSIGNEE */}
+
+            <div>
+              <Text
+                type="secondary"
+                className="
+                  !mb-2
+                  !block
+                  !text-xs
+                  !font-medium
+                "
+              >
+                Assignee
+              </Text>
+
+              <div className="flex items-center gap-2">
+
+                <Avatar
+                  size={28}
+                  src={assigneeAvatar}
+                  icon={<UserOutlined />}
+                />
+
+                <Text
+                  className="
+                    !max-w-[180px]
+                    !truncate
+                    !text-sm
+                    !text-gray-700
+                  "
+                >
+                  {assigneeName ||
+                    'Unassigned'}
+                </Text>
+
+              </div>
+            </div>
+
+            {/* EPIC */}
+
+            <div>
+              <Text
+                type="secondary"
+                className="
+                  !mb-2
+                  !block
+                  !text-xs
+                  !font-medium
+                "
+              >
+                Epic
+              </Text>
+
+              <Tag
+                color="purple"
+                className="
+                  !mr-0
+                  !rounded-md
+                "
+              >
+                {issue?.epic || 'None'}
+              </Tag>
+            </div>
+
+            {/* CREATED BY */}
+
+            <div>
+              <Text
+                type="secondary"
+                className="
+                  !mb-2
+                  !block
+                  !text-xs
+                  !font-medium
+                "
+              >
+                Created By
+              </Text>
+
+              <div className="flex items-center gap-2">
+
+                <Avatar
+                  size={28}
+                  src={createdByAvatar}
+                  icon={<UserOutlined />}
+                />
+
+                <Text
+                  className="
+                    !max-w-[180px]
+                    !truncate
+                    !text-sm
+                    !text-gray-700
+                  "
+                >
+                  {createdByName}
+                </Text>
+
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </Card>
+
+      {/* ==================================================
+          COMMENTS
+      ================================================== */}
+
+      <Card
+        bordered={false}
+        className="
+          !rounded-xl
+          !border
+          !border-gray-200
+          !shadow-none
+        "
+        styles={{
+          body: {
+            padding: 0,
+          },
+        }}
+      >
+
+        <div className="px-5 py-5 sm:px-7 sm:py-6">
+
+          {/* COMMENT HEADER */}
+
+          <div className="mb-5 flex items-center gap-2">
+
+            <div className="
+              flex
+              h-8
+              w-8
+              items-center
+              justify-center
+              rounded-lg
+              bg-blue-50
+              text-[#1677ff]
+            ">
+              <CommentOutlined />
+            </div>
+
+            <Title
+              level={4}
+              className="
+                !mb-0
+                !text-base
+                !font-semibold
+                !text-gray-800
+              "
+            >
+              Comments
+            </Title>
+
+            <span
+              className="
+                rounded-full
+                bg-gray-100
+                px-2
+                py-0.5
+                text-xs
+                font-medium
+                text-gray-500
+              "
+            >
+              {commentsList.length}
+            </span>
+
+          </div>
+
+          {/* COMMENTS LIST */}
+
+          {commentsList.length > 0 ? (
+            <div>
+
+              {commentsList.map(
+                (comment, index) => (
+                  <div
+                    key={comment._id}
+                    className="py-1"
+                  >
+
+                    <div className="flex items-start gap-3">
+
+                      {/* AVATAR */}
+
+                      <Avatar
+                        size={36}
+                        src={
+                          comment?.createdBy
+                            ?.Avatar &&
+                          comment.createdBy.Avatar.trim() !== ''
+                            ? comment.createdBy.Avatar
+                            : defaultAvatar
+                        }
+                        icon={
+                          <UserOutlined />
+                        }
+                        className="shrink-0"
+                      />
+
+                      {/* CONTENT */}
+
+                      <div className="min-w-0 flex-1">
+
+                        <div className="
+                          mb-1
+                          flex
+                          flex-wrap
+                          items-center
+                          gap-x-2
+                          gap-y-0.5
+                        ">
+
+                          <Text
+                            strong
+                            className="!text-sm !text-gray-700"
+                          >
+                            {comment
+                              ?.createdBy
+                              ?.Username ||
+                              'User'}
+                          </Text>
+
+                          <Text
+                            type="secondary"
+                            className="!text-xs"
+                          >
+                            {comment?.createdAt
+                              ? getTimeAgo(
+                                  comment.createdAt,
+                                )
+                              : ''}
+                          </Text>
+
+                        </div>
+
+                        <Text
+                          className="
+                            !block
+                            !text-sm
+                            !leading-6
+                            !text-gray-500
+                          "
+                        >
+                          {comment.comment}
+                        </Text>
+
+                      </div>
+
+                    </div>
+
+                    {index <
+                      commentsList.length -
+                        1 && (
+                      <Divider className="!my-5" />
+                    )}
+
+                  </div>
+                ),
+              )}
+
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed border-gray-200 py-8">
+              <Empty
+                image={
+                  Empty.PRESENTED_IMAGE_SIMPLE
+                }
+                imageStyle={{
+                  height: 45,
+                }}
+                description={
+                  <Text
+                    type="secondary"
+                    className="!text-sm"
+                  >
+                    No comments yet
+                  </Text>
+                }
+              />
+            </div>
+          )}
+
+          {/* ==================================================
+              ADD COMMENT
+          ================================================== */}
+
+          <Divider className="!my-6" />
+
+          <Form
+            form={form}
+            onFinish={handlecommet}
+          >
+
+            <Form.Item
+              name="comment"
+              rules={[
+                {
+                  required: true,
+                  message:
+                    'Please enter a comment',
+                },
+              ]}
+              className="!mb-3"
+            >
+              <TextArea
+                placeholder="Add a comment..."
+                autoSize={{
+                  minRows: 3,
+                  maxRows: 6,
+                }}
+                className="
+                  !rounded-lg
+                  !border-gray-200
+                  !text-sm
+                  hover:!border-[#1677ff]
+                  focus:!border-[#1677ff]
+                  focus:!shadow-none
+                "
+              />
+            </Form.Item>
+
+            <div className="flex justify-end">
+
+              <Button
+                type="primary"
+                htmlType="submit"
+                icon={<SendOutlined />}
+                className="!rounded-lg"
+              >
+                Add Comment
+              </Button>
+
+            </div>
+
+          </Form>
+
+        </div>
+      </Card>
+
+      {/* ==================================================
+          EDIT ISSUE MODAL
+      ================================================== */}
 
       {edit && issue && (
         <IssueCard
@@ -632,7 +930,9 @@ const TicketDetails = () => {
           }}
           onCreated={async () => {
             try {
-              const data = await getIssueById(id)
+              const data =
+                await getIssueById(id)
+
               setIssue(data)
             } catch (error) {
               console.log(error)
@@ -642,6 +942,7 @@ const TicketDetails = () => {
           }}
         />
       )}
+
     </div>
   )
 }

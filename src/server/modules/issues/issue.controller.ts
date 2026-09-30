@@ -10,7 +10,20 @@ const getIssue = async (
   res: Response
 ) => {
   try {
-    const issues = await Issue.find()
+    if (!req.user) {
+      return res.status(401).json({
+        message: 'User not authenticated',
+      })
+    }
+
+    const filter =
+      req.user.role === 'admin'
+        ? {}
+        : {
+            assignee: req.user._id,
+          }
+
+    const issues = await Issue.find(filter)
       .populate(
         'assignee',
         'Username Email role Avatar'
@@ -19,16 +32,18 @@ const getIssue = async (
         'createdBy',
         'Username Email role Avatar'
       )
-      .populate(
-        'sprint',
-        'name startDate enddate status'
-      )
+      .populate({
+  path: 'sprint',
+  select: 'name startDate enddate status project',
+  populate: {
+    path: 'project',
+    select: 'Tittle subtittle',
+  },
+})
       .sort({ createdAt: -1 })
 
     return res.status(200).json(issues)
-
   } catch (error) {
-
     console.log('GET ISSUES ERROR:', error)
 
     return res.status(500).json({

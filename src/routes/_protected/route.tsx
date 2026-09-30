@@ -8,7 +8,7 @@ export const Route = createFileRoute('/_protected')({
 
     if (!token) {
       throw redirect({
-        to: '/auth/signin',
+        to: '/signin',
       })
     }
   },

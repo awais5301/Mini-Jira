@@ -15,7 +15,9 @@ import { Route as AuthSigninRouteImport } from './routes/_auth/signin'
 import { Route as AuthSignupRouteImport } from './routes/_auth/signup'
 import { Route as ProtectedIndexRouteImport } from './routes/_protected/index'
 import { Route as ProtectedDashboardRouteImport } from './routes/_protected/dashboard'
+import { Route as ProtectedIssuesRouteImport } from './routes/_protected/issues'
 import { Route as ProtectedProfileRouteImport } from './routes/_protected/profile'
+import { Route as ProtectedTimelineRouteImport } from './routes/_protected/timeline'
 import { Route as ProtectedUsersRouteImport } from './routes/_protected/users'
 import { Route as ProtectedTicketdetailsIdRouteImport } from './routes/_protected/ticketdetails.$id'
 
@@ -48,9 +50,19 @@ const ProtectedDashboardRoute = ProtectedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => ProtectedRouteRoute,
 } as any)
+const ProtectedIssuesRoute = ProtectedIssuesRouteImport.update({
+  id: '/issues',
+  path: '/issues',
+  getParentRoute: () => ProtectedRouteRoute,
+} as any)
 const ProtectedProfileRoute = ProtectedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => ProtectedRouteRoute,
+} as any)
+const ProtectedTimelineRoute = ProtectedTimelineRouteImport.update({
+  id: '/timeline',
+  path: '/timeline',
   getParentRoute: () => ProtectedRouteRoute,
 } as any)
 const ProtectedUsersRoute = ProtectedUsersRouteImport.update({
@@ -71,7 +83,9 @@ export interface FileRoutesByFullPath {
   '/signin': typeof AuthSigninRoute
   '/signup': typeof AuthSignupRoute
   '/dashboard': typeof ProtectedDashboardRoute
+  '/issues': typeof ProtectedIssuesRoute
   '/profile': typeof ProtectedProfileRoute
+  '/timeline': typeof ProtectedTimelineRoute
   '/users': typeof ProtectedUsersRoute
   '/ticketdetails/$id': typeof ProtectedTicketdetailsIdRoute
 }
@@ -80,7 +94,9 @@ export interface FileRoutesByTo {
   '/signin': typeof AuthSigninRoute
   '/signup': typeof AuthSignupRoute
   '/dashboard': typeof ProtectedDashboardRoute
+  '/issues': typeof ProtectedIssuesRoute
   '/profile': typeof ProtectedProfileRoute
+  '/timeline': typeof ProtectedTimelineRoute
   '/users': typeof ProtectedUsersRoute
   '/': typeof ProtectedIndexRoute
   '/ticketdetails/$id': typeof ProtectedTicketdetailsIdRoute
@@ -92,7 +108,9 @@ export interface FileRoutesById {
   '/_auth/signin': typeof AuthSigninRoute
   '/_auth/signup': typeof AuthSignupRoute
   '/_protected/dashboard': typeof ProtectedDashboardRoute
+  '/_protected/issues': typeof ProtectedIssuesRoute
   '/_protected/profile': typeof ProtectedProfileRoute
+  '/_protected/timeline': typeof ProtectedTimelineRoute
   '/_protected/users': typeof ProtectedUsersRoute
   '/_protected/': typeof ProtectedIndexRoute
   '/_protected/ticketdetails/$id': typeof ProtectedTicketdetailsIdRoute
@@ -105,7 +123,9 @@ export interface FileRouteTypes {
     | '/signin'
     | '/signup'
     | '/dashboard'
+    | '/issues'
     | '/profile'
+    | '/timeline'
     | '/users'
     | '/ticketdetails/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -114,7 +134,9 @@ export interface FileRouteTypes {
     | '/signin'
     | '/signup'
     | '/dashboard'
+    | '/issues'
     | '/profile'
+    | '/timeline'
     | '/users'
     | '/'
     | '/ticketdetails/$id'
@@ -125,7 +147,9 @@ export interface FileRouteTypes {
     | '/_auth/signin'
     | '/_auth/signup'
     | '/_protected/dashboard'
+    | '/_protected/issues'
     | '/_protected/profile'
+    | '/_protected/timeline'
     | '/_protected/users'
     | '/_protected/'
     | '/_protected/ticketdetails/$id'
@@ -182,11 +206,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedDashboardRouteImport
       parentRoute: typeof ProtectedRouteRoute
     }
+    '/_protected/issues': {
+      id: '/_protected/issues'
+      path: '/issues'
+      fullPath: '/issues'
+      preLoaderRoute: typeof ProtectedIssuesRouteImport
+      parentRoute: typeof ProtectedRouteRoute
+    }
     '/_protected/profile': {
       id: '/_protected/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProtectedProfileRouteImport
+      parentRoute: typeof ProtectedRouteRoute
+    }
+    '/_protected/timeline': {
+      id: '/_protected/timeline'
+      path: '/timeline'
+      fullPath: '/timeline'
+      preLoaderRoute: typeof ProtectedTimelineRouteImport
       parentRoute: typeof ProtectedRouteRoute
     }
     '/_protected/users': {
@@ -208,7 +246,9 @@ declare module '@tanstack/react-router' {
 
 interface ProtectedRouteRouteChildren {
   ProtectedDashboardRoute: typeof ProtectedDashboardRoute
+  ProtectedIssuesRoute: typeof ProtectedIssuesRoute
   ProtectedProfileRoute: typeof ProtectedProfileRoute
+  ProtectedTimelineRoute: typeof ProtectedTimelineRoute
   ProtectedUsersRoute: typeof ProtectedUsersRoute
   ProtectedIndexRoute: typeof ProtectedIndexRoute
   ProtectedTicketdetailsIdRoute: typeof ProtectedTicketdetailsIdRoute
@@ -216,7 +256,9 @@ interface ProtectedRouteRouteChildren {
 
 const ProtectedRouteRouteChildren: ProtectedRouteRouteChildren = {
   ProtectedDashboardRoute: ProtectedDashboardRoute,
+  ProtectedIssuesRoute: ProtectedIssuesRoute,
   ProtectedProfileRoute: ProtectedProfileRoute,
+  ProtectedTimelineRoute: ProtectedTimelineRoute,
   ProtectedUsersRoute: ProtectedUsersRoute,
   ProtectedIndexRoute: ProtectedIndexRoute,
   ProtectedTicketdetailsIdRoute: ProtectedTicketdetailsIdRoute,

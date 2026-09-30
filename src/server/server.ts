@@ -6,7 +6,7 @@ import authRoutes from './modules/auth/auth.route.js'
 import issueRoutes from './modules/issues/issue.route.js'
 import userRutes from './modules/users/user.route.js'
 import commentRoutes from './modules/comments/comments.route.js'
-
+import projectRoutes from './modules/projects/project.routes.js'
 import adminRoutes from './modules/admin/admin.route.js'
 import SprintRouter from './modules/sprints/sprint.route.js'
 import otpRoutes from './modules/auth/otp.routes.js';
@@ -31,7 +31,7 @@ app.use('/api', adminRoutes)
 app.use('/api' , commentRoutes)
 
 app.use("/api", otpRoutes);
-
+app.use("/api", projectRoutes)
 
 app.use('/api/sprint', SprintRouter)
 

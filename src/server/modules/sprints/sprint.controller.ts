@@ -13,7 +13,14 @@ const getSprints = async (req: Request, res: Response) => {
     }
 
     if (req.user.role === 'admin') {
-      const data = await sprint.find()
+      const data = await sprint.find().populate({
+        path: 'project',
+        select: 'Tittle subtittle createdBy',
+        populate: {
+          path: 'createdBy',
+          select: 'Username Email role',
+        },
+      })
 
       return res.status(200).json(data)
     }
@@ -29,6 +36,13 @@ const getSprints = async (req: Request, res: Response) => {
 
     const data = await sprint.find({
       _id: { $in: sprintIds },
+    }).populate({
+      path: 'project',
+      select: 'Tittle subtittle createdBy',
+      populate: {
+        path: 'createdBy',
+        select: 'Username Email role',
+      },
     })
 
     return res.status(200).json(data)
@@ -45,7 +59,14 @@ const getSprintById = async (req: Request, res: Response) => {
   try {
     const id = req.params.id;
 
-    const data = await sprint.findById(id);
+    const data = await sprint.findById(id).populate({
+      path: 'project',
+      select: 'Tittle subtittle createdBy',
+      populate: {
+        path: 'createdBy',
+        select: 'Username Email role',
+      },
+    });
 
     if (!data) {
       return res.status(201).json({
@@ -70,8 +91,8 @@ const createSprint = async (req: Request, res: Response) => {
       });
     }
 
-    const { name, startDate, enddate } = req.body;
-    if (!name || !startDate || !enddate) {
+    const { name, startDate, enddate, project } = req.body;
+    if (!name || !startDate || !enddate || !project) {
       return res.status(403).json({
         message: "incomplete data",
       });
@@ -87,6 +108,7 @@ const createSprint = async (req: Request, res: Response) => {
       startDate,
       enddate,
       createdBy: req.user._id,
+      project,
     });
 
     res.status(201).json(resposnse);

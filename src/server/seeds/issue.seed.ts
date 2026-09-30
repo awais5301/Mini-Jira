@@ -1,9 +1,10 @@
-import mongoose from "mongoose";
-import bcrypt from "bcrypt";
+import mongoose from 'mongoose'
+import bcrypt from 'bcrypt'
 
-import User from "../modules/users/user.model.js";
-import Issue from "../modules/issues/issue.model.js";
-import Sprint from "../modules/sprints/sprint.models.js";
+import User from '../modules/users/user.model.js'
+import Project from '../modules/projects/projects.model.js'
+import Issue from '../modules/issues/issue.model.js'
+import Sprint from '../modules/sprints/sprint.models.js'
 
 // ======================================================
 // DATABASE
@@ -11,176 +12,343 @@ import Sprint from "../modules/sprints/sprint.models.js";
 
 const MONGO_URI =
   process.env.MONGO_URI ||
-  "mongodb://127.0.0.1:27017/Jira-app";
+  'mongodb://127.0.0.1:27017/Jira-app'
 
 // ======================================================
 // TOTAL DATA
 // ======================================================
 
-const TOTAL_USERS = 1000;
-const ADMIN_COUNT = 10;
+const TOTAL_USERS = 200
+const ADMIN_COUNT = 5
 
-const TOTAL_SPRINTS = 13;
-const TOTAL_ISSUES = 5000;
-const TOTAL_COMMENTS = 8000;
+const TOTAL_PROJECTS = 5
+
+const MIN_SPRINTS_PER_PROJECT = 2
+const MAX_SPRINTS_PER_PROJECT = 3
+
+// Reduced from 5000 to 1000
+const TOTAL_ISSUES = 1000
+
+const MIN_COMMENTS_PER_ISSUE = 1
+const MAX_COMMENTS_PER_ISSUE = 2
 
 // ======================================================
 // DATE RANGE
 // ======================================================
 
-/*
-  Current seed date:
-
-  29 September 2026
-
-  Previous 6 months:
-
-  29 March 2026
-  to
-  29 September 2026
-*/
+const SEED_START_DATE =
+  new Date('2026-03-29T00:00:00.000Z')
 
 const SEED_END_DATE =
-  new Date("2026-09-29T23:59:59.999Z");
-
-const SEED_START_DATE =
-  new Date("2026-03-29T00:00:00.000Z");
+  new Date('2026-09-29T23:59:59.999Z')
 
 // ======================================================
 // TYPES
 // ======================================================
 
 type IssueStatus =
-  | "To Do"
-  | "In Progress"
-  | "In Review"
-  | "Done";
+  | 'To Do'
+  | 'In Progress'
+  | 'In Review'
+  | 'Done'
 
 type IssueType =
-  | "Task"
-  | "Story"
-  | "Bug";
+  | 'Task'
+  | 'Story'
+  | 'Bug'
 
 type Priority =
-  | "Low"
-  | "Medium"
-  | "High";
+  | 'Low'
+  | 'Medium'
+  | 'High'
 
 type SprintStatus =
-  | "Planned"
-  | "Active"
-  | "Completed";
+  | 'Planned'
+  | 'Active'
+  | 'Completed'
+
+// ======================================================
+// API SAMPLE DATA TYPES
+// ======================================================
+
+interface SampleTodo {
+  userId: number
+  id: number
+  title: string
+  completed: boolean
+}
+
+interface SamplePost {
+  userId: number
+  id: number
+  title: string
+  body: string
+}
 
 // ======================================================
 // HELPERS
 // ======================================================
 
-const randomItem = <T>(
-  array: T[]
-): T => {
+const randomItem = <T>(array: T[]): T => {
   return array[
     Math.floor(
-      Math.random() * array.length
+      Math.random() * array.length,
     )
-  ];
-};
+  ]
+}
+
+// ------------------------------------------------------
+
+const randomNumber = (
+  min: number,
+  max: number,
+): number => {
+  return (
+    Math.floor(
+      Math.random() * (max - min + 1),
+    ) + min
+  )
+}
 
 // ------------------------------------------------------
 
 const addDays = (
   date: Date,
-  days: number
+  days: number,
 ): Date => {
-  const result = new Date(date);
+  const result = new Date(date)
 
   result.setUTCDate(
-    result.getUTCDate() + days
-  );
+    result.getUTCDate() + days,
+  )
 
-  return result;
-};
+  return result
+}
 
 // ------------------------------------------------------
 
 const startOfDay = (
-  date: Date
+  date: Date,
 ): Date => {
-  const result = new Date(date);
+  const result = new Date(date)
 
   result.setUTCHours(
     0,
     0,
     0,
-    0
-  );
+    0,
+  )
 
-  return result;
-};
+  return result
+}
 
 // ------------------------------------------------------
 
 const endOfDay = (
-  date: Date
+  date: Date,
 ): Date => {
-  const result = new Date(date);
+  const result = new Date(date)
 
   result.setUTCHours(
     23,
     59,
     59,
-    999
-  );
+    999,
+  )
 
-  return result;
-};
+  return result
+}
 
 // ------------------------------------------------------
 
 const randomDate = (
   start: Date,
-  end: Date
+  end: Date,
 ): Date => {
-  const startTime =
-    start.getTime();
+  const startTime = start.getTime()
+  const endTime = end.getTime()
 
-  const endTime =
-    end.getTime();
-
-  if (
-    endTime <= startTime
-  ) {
-    return new Date(start);
+  if (endTime <= startTime) {
+    return new Date(start)
   }
 
   return new Date(
     startTime +
       Math.random() *
-        (endTime - startTime)
-  );
-};
+        (endTime - startTime),
+  )
+}
+
+// ======================================================
+// AVATAR
+// ======================================================
+
+const getAvatar = (
+  username: string,
+): string => {
+  return `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(
+    username,
+  )}`
+}
+
+// ======================================================
+// FETCH SAMPLE DATA FROM API
+// ======================================================
+
+const fetchSampleData = async () => {
+  console.log('')
+  console.log(
+    '==========================================',
+  )
+  console.log(
+    'FETCHING SAMPLE DATA FROM API',
+  )
+  console.log(
+    '==========================================',
+  )
+
+  try {
+    const [
+      todosResponse,
+      postsResponse,
+    ] = await Promise.all([
+      fetch(
+        'https://jsonplaceholder.typicode.com/todos',
+      ),
+      fetch(
+        'https://jsonplaceholder.typicode.com/posts',
+      ),
+    ])
+
+    if (
+      !todosResponse.ok ||
+      !postsResponse.ok
+    ) {
+      throw new Error(
+        'Sample API request failed',
+      )
+    }
+
+    const todos =
+      (await todosResponse.json()) as SampleTodo[]
+
+    const posts =
+      (await postsResponse.json()) as SamplePost[]
+
+    console.log(
+      `✓ ${todos.length} sample todos fetched`,
+    )
+
+    console.log(
+      `✓ ${posts.length} sample posts fetched`,
+    )
+
+    return {
+      todos,
+      posts,
+    }
+  } catch (error) {
+    console.log(
+      'Could not fetch sample API data.',
+    )
+
+    console.log(
+      'Using local fallback sample data instead.',
+    )
+
+    console.log(error)
+
+    return {
+      todos: [
+        {
+          userId: 1,
+          id: 1,
+          title:
+            'Implement user authentication',
+          completed: false,
+        },
+        {
+          userId: 2,
+          id: 2,
+          title:
+            'Create dashboard layout',
+          completed: false,
+        },
+        {
+          userId: 3,
+          id: 3,
+          title:
+            'Improve project navigation',
+          completed: true,
+        },
+        {
+          userId: 4,
+          id: 4,
+          title:
+            'Add issue filtering',
+          completed: false,
+        },
+        {
+          userId: 5,
+          id: 5,
+          title:
+            'Fix ticket details page',
+          completed: true,
+        },
+      ],
+
+      posts: [
+        {
+          userId: 1,
+          id: 1,
+          title:
+            'Authentication implementation',
+          body:
+            'Implement authentication and access control functionality for the application.',
+        },
+        {
+          userId: 2,
+          id: 2,
+          title:
+            'Dashboard improvements',
+          body:
+            'Improve the dashboard experience and provide better project visibility.',
+        },
+        {
+          userId: 3,
+          id: 3,
+          title:
+            'Project management workflow',
+          body:
+            'Improve project management and sprint workflow functionality.',
+        },
+      ],
+    }
+  }
+}
 
 // ======================================================
 // ISSUE DATA
 // ======================================================
 
 const issueStatuses: IssueStatus[] = [
-  "To Do",
-  "In Progress",
-  "In Review",
-  "Done",
-];
+  'To Do',
+  'In Progress',
+  'In Review',
+  'Done',
+]
 
 const issueTypes: IssueType[] = [
-  "Task",
-  "Story",
-  "Bug",
-];
+  'Task',
+  'Story',
+  'Bug',
+]
 
 const priorities: Priority[] = [
-  "Low",
-  "Medium",
-  "High",
-];
+  'Low',
+  'Medium',
+  'High',
+]
 
 const storyPoints = [
   1,
@@ -188,38 +356,125 @@ const storyPoints = [
   3,
   5,
   8,
-];
+]
+
+// ======================================================
+// EPICS
+// ======================================================
 
 const epics = [
-  "Authentication",
-  "Board",
-  "Ticket Experience",
-  "Board & Cards",
-  "Auth & Access",
-  "User Management",
-  "Sprint Management",
-  "Dashboard",
-  "Timeline",
-  "Comments",
-];
+  'Authentication',
+  'Board',
+  'Ticket Experience',
+  'Board & Cards',
+  'Auth & Access',
+  'User Management',
+  'Sprint Management',
+  'Dashboard',
+  'Timeline',
+  'Comments',
+]
+
+// ======================================================
+// PROJECTS
+// ======================================================
+
+const projectNames = [
+  'Jira Dashboard',
+  'Authentication Platform',
+  'Project Management',
+  'Customer Portal',
+  'Analytics Platform',
+]
+
+// ======================================================
+// SPRINT NAMES
+// ======================================================
+
+const sprintNames: Record<
+  string,
+  string[]
+> = {
+  'Jira Dashboard': [
+    'Dashboard Foundation',
+    'Dashboard Analytics',
+    'Dashboard Polish',
+  ],
+
+  'Authentication Platform': [
+    'Auth Foundation',
+    'Security & Verification',
+    'Access Control',
+  ],
+
+  'Project Management': [
+    'Project Setup',
+    'Sprint Planning',
+    'Workflow Improvements',
+  ],
+
+  'Customer Portal': [
+    'Portal Foundation',
+    'Customer Experience',
+    'Portal Improvements',
+  ],
+
+  'Analytics Platform': [
+    'Analytics Foundation',
+    'Dashboard Metrics',
+    'Reporting & Insights',
+  ],
+}
+
+// ======================================================
+// COMMENT DATA
+// ======================================================
 
 const commentTexts = [
-  "Task is progressing well.",
-  "Working on this task.",
-  "This needs a small update.",
-  "Implementation is in progress.",
-  "Please review this task.",
-  "Changes are ready for review.",
-  "I have completed the required changes.",
-  "This task has been tested.",
-  "Looks good to me.",
-  "Everything is working as expected.",
-  "Added the required functionality.",
-  "I will take care of this.",
-  "The issue has been investigated.",
-  "Testing is currently in progress.",
-  "Ready for final review.",
-];
+  'Task is progressing well.',
+  'Working on this task.',
+  'This needs a small update.',
+  'Implementation is in progress.',
+  'Please review this task.',
+  'Changes are ready for review.',
+  'I have completed the required changes.',
+  'This task has been tested.',
+  'Looks good to me.',
+  'Everything is working as expected.',
+  'Added the required functionality.',
+  'I will take care of this.',
+  'The issue has been investigated.',
+  'Testing is currently in progress.',
+  'Ready for final review.',
+]
+
+// ======================================================
+// CREATE ISSUE CONTENT
+// ======================================================
+
+const createIssueContent = (
+  issueNumber: number,
+  todos: SampleTodo[],
+  posts: SamplePost[],
+) => {
+  const todo = randomItem(todos)
+  const post = randomItem(posts)
+
+  const title =
+    todo.title.charAt(0).toUpperCase() +
+    todo.title.slice(1)
+
+  const description =
+    `${post.body} ` +
+    `This task is part of the Jira project management seed data. ` +
+    `Sample reference #${todo.id}. ` +
+    `Seed issue #${issueNumber}.`
+
+  return {
+    title,
+    description,
+  }
+}
 
 // ======================================================
 // SEED DATABASE
@@ -228,73 +483,81 @@ const commentTexts = [
 const seedDatabase = async () => {
   try {
     // ==================================================
+    // FETCH SAMPLE DATA
+    // ==================================================
+
+    const {
+      todos,
+      posts,
+    } = await fetchSampleData()
+
+    if (
+      todos.length === 0 ||
+      posts.length === 0
+    ) {
+      throw new Error(
+        'Sample API returned empty data',
+      )
+    }
+
+    // ==================================================
     // CONNECT
     // ==================================================
 
-    await mongoose.connect(
-      MONGO_URI
-    );
+    await mongoose.connect(MONGO_URI)
 
+    console.log('')
     console.log(
-      "MongoDB connected"
-    );
-
-    // ==================================================
-    // NATIVE COLLECTIONS
-    // ==================================================
-
-    /*
-      Comments native MongoDB collection se insert honge.
-
-      Is se Mongoose Comment validation
-      seed ko affect nahi karegi.
-    */
+      'MongoDB connected',
+    )
 
     const db =
-      mongoose.connection.db;
+      mongoose.connection.db
 
     if (!db) {
       throw new Error(
-        "MongoDB database connection not available"
-      );
+        'MongoDB database connection not available',
+      )
     }
 
     const commentCollection =
-      db.collection("comments");
+      db.collection('comments')
 
     // ==================================================
     // DELETE OLD DATA
     // ==================================================
 
+    console.log('')
     console.log(
-      "Deleting old data..."
-    );
+      'Deleting old data...',
+    )
 
-    await User.deleteMany({});
-    await Issue.deleteMany({});
-    await Sprint.deleteMany({});
-
-    await commentCollection.deleteMany({});
+    await commentCollection.deleteMany({})
+    await Issue.deleteMany({})
+    await Sprint.deleteMany({})
+    await Project.deleteMany({})
+    await User.deleteMany({})
 
     console.log(
-      "Old users, issues, comments and sprints deleted"
-    );
+      'Old users, projects, sprints, issues and comments deleted',
+    )
 
     // ==================================================
     // CREATE USERS
     // ==================================================
 
+    console.log('')
     console.log(
-      "Creating users..."
-    );
+      'Creating users...',
+    )
 
     const passwordHash =
       await bcrypt.hash(
-        "Password123!",
-        10
-      );
+        'Password123!',
+        10,
+      )
 
-    const userDocs: any[] = [];
+    const userDocs: any[] = []
 
     for (
       let i = 1;
@@ -302,29 +565,29 @@ const seedDatabase = async () => {
       i++
     ) {
       const isAdmin =
-        i <= ADMIN_COUNT;
+        i <= ADMIN_COUNT
+
+      const username =
+        isAdmin
+          ? `admin${i}`
+          : `user${i}`
+
+      const email =
+        isAdmin
+          ? `admin${i}@jira.com`
+          : `user${i}@jira.com`
 
       userDocs.push({
-        Username: isAdmin
-          ? `admin${i}`
-          : `user${i}`,
-
-        Email: isAdmin
-          ? `admin${i}@jira.com`
-          : `user${i}@jira.com`,
-
-        Password:
-          passwordHash,
+        Username: username,
+        Email: email,
+        Password: passwordHash,
 
         role: isAdmin
-          ? "admin"
-          : "user",
+          ? 'admin'
+          : 'user',
 
-        Avatar: "",
-
-        /*
-          EVERY USER VERIFIED
-        */
+        Avatar:
+          getAvatar(username),
 
         isVerified: true,
 
@@ -342,17 +605,17 @@ const seedDatabase = async () => {
 
         passwordResetVerified:
           false,
-      });
+      })
     }
 
     const users =
       await User.insertMany(
-        userDocs
-      );
+        userDocs,
+      )
 
     console.log(
-      `${users.length} verified users created`
-    );
+      `${users.length} verified users created`,
+    )
 
     // ==================================================
     // ADMIN / NORMAL USERS
@@ -361,377 +624,687 @@ const seedDatabase = async () => {
     const adminUsers =
       users.filter(
         (user) =>
-          user.role === "admin"
-      );
+          user.role === 'admin',
+      )
 
     const normalUsers =
       users.filter(
         (user) =>
-          user.role === "user"
-      );
+          user.role === 'user',
+      )
 
     console.log(
-      `Admins: ${adminUsers.length}`
-    );
+      `Admins: ${adminUsers.length}`,
+    )
 
     console.log(
-      `Normal users: ${normalUsers.length}`
-    );
+      `Normal users: ${normalUsers.length}`,
+    )
+
+    // ==================================================
+    // CREATE PROJECTS
+    // ==================================================
+
+    console.log('')
+    console.log(
+      'Creating projects...',
+    )
+
+    const projectDocs: any[] = []
+
+    for (
+      let i = 0;
+      i < TOTAL_PROJECTS;
+      i++
+    ) {
+      const admin =
+        randomItem(adminUsers)
+
+      projectDocs.push({
+        Tittle:
+          projectNames[i],
+
+        subtittle:
+          `Project for ${projectNames[i]} development and management.`,
+
+        createdBy:
+          admin._id,
+      })
+    }
+
+    const projects =
+      await Project.insertMany(
+        projectDocs,
+      )
+
+    console.log(
+      `${projects.length} projects created`,
+    )
 
     // ==================================================
     // CREATE SPRINTS
     // ==================================================
 
+    console.log('')
     console.log(
-      "Creating sprints..."
-    );
+      'Creating sprints...',
+    )
 
-    const sprintDocs: any[] = [];
+    const sprintDocs: any[] = []
 
-    /*
-      Sprint 1:
-
-      01 April 2026
-      ->
-      14 April 2026
-
-      Every sprint = 14 days
-
-      Sprint 13:
-
-      16 September 2026
-      ->
-      29 September 2026
-    */
-
-    const firstSprintStart =
-      new Date(
-        "2026-04-01T00:00:00.000Z"
-      );
+    let globalSprintNumber = 1
 
     for (
-      let i = 1;
-      i <= TOTAL_SPRINTS;
-      i++
+      const project of projects
     ) {
-      const sprintStart =
-        addDays(
-          firstSprintStart,
-          (i - 1) * 14
-        );
+      const projectName =
+        project.Tittle as string
 
-      let sprintEnd =
-        addDays(
-          sprintStart,
-          13
-        );
+      const availableSprintNames =
+        sprintNames[
+          projectName
+        ] || [
+          'Foundation',
+          'Development',
+          'Improvements',
+        ]
 
-      /*
-        Sprint 13 ends exactly
-        on 29 September.
-      */
-
-      if (i === 13) {
-        sprintEnd =
-          new Date(
-            "2026-09-29T23:59:59.999Z"
-          );
-      }
-
-      let status: SprintStatus;
-
-      if (i < 13) {
-        status = "Completed";
-      } else {
-        status = "Active";
-      }
-
-      sprintDocs.push({
-        name:
-          `Sprint ${i}`,
-
-        startDate:
-          startOfDay(
-            sprintStart
+      const sprintCount =
+        randomNumber(
+          MIN_SPRINTS_PER_PROJECT,
+          Math.min(
+            MAX_SPRINTS_PER_PROJECT,
+            availableSprintNames.length,
           ),
+        )
 
-        /*
-          IMPORTANT:
+      const maxStartOffset = 60
 
-          Your Sprint schema field is:
-
-          enddate
-
-          lowercase d
-        */
-
-        enddate:
-          endOfDay(
-            sprintEnd
+      const projectStart =
+        addDays(
+          SEED_START_DATE,
+          randomNumber(
+            0,
+            maxStartOffset,
           ),
+        )
 
-        status,
+      for (
+        let i = 0;
+        i < sprintCount;
+        i++
+      ) {
+        const sprintStart =
+          addDays(
+            projectStart,
+            i * 14,
+          )
 
-        createdBy:
-          randomItem(
-            adminUsers
-          )._id,
-      });
+        let sprintEnd =
+          addDays(
+            sprintStart,
+            13,
+          )
+
+        if (
+          sprintEnd.getTime() >
+          SEED_END_DATE.getTime()
+        ) {
+          sprintEnd =
+            new Date(
+              SEED_END_DATE,
+            )
+        }
+
+        if (
+          sprintStart.getTime() >
+          SEED_END_DATE.getTime()
+        ) {
+          continue
+        }
+
+        let status: SprintStatus
+
+        if (
+          i ===
+          sprintCount - 1
+        ) {
+          status = 'Active'
+        } else {
+          status = 'Completed'
+        }
+
+        sprintDocs.push({
+          name:
+            availableSprintNames[i],
+
+          startDate:
+            startOfDay(
+              sprintStart,
+            ),
+
+          enddate:
+            endOfDay(
+              sprintEnd,
+            ),
+
+          status,
+
+          createdBy:
+            project.createdBy,
+
+          project:
+            project._id,
+
+          seedNumber:
+            globalSprintNumber,
+        })
+
+        globalSprintNumber++
+      }
     }
 
     const sprints =
       await Sprint.insertMany(
-        sprintDocs
-      );
+        sprintDocs,
+      )
 
     console.log(
-      `${sprints.length} sprints created`
-    );
+      `${sprints.length} sprints created`,
+    )
 
     // ==================================================
-    // CREATE ISSUES
+    // PROJECT / SPRINT DISTRIBUTION
     // ==================================================
+
+    console.log('')
+    console.log(
+      '==========================================',
+    )
 
     console.log(
-      "Creating issues..."
-    );
+      'PROJECT / SPRINT DISTRIBUTION',
+    )
 
-    const issueDocs: any[] = [];
+    console.log(
+      '==========================================',
+    )
 
     for (
-      let i = 1;
-      i <= TOTAL_ISSUES;
-      i++
+      const project of projects
     ) {
-      // ----------------------------------------------
-      // ISSUE KEY
-      // ----------------------------------------------
+      const projectSprints =
+        sprints.filter(
+          (sprint) =>
+            String(
+              sprint.project,
+            ) ===
+            String(
+              project._id,
+            ),
+        )
 
-      const key =
-        `BOARD-${String(i).padStart(3, "0")}`;
+      console.log(
+        `${project.Tittle}: ${projectSprints.length} sprints`,
+      )
 
-      // ----------------------------------------------
-      // RANDOM SPRINT
-      // ----------------------------------------------
+      projectSprints.forEach(
+        (sprint) => {
+          console.log(
+            `   - ${sprint.name}`,
+          )
+        },
+      )
+    }
 
+    // ==================================================
+    // CREATE EXACTLY 1000 ISSUES
+    // ==================================================
+
+    console.log('')
+    console.log(
+      '==========================================',
+    )
+
+    console.log(
+      `CREATING EXACTLY ${TOTAL_ISSUES} ISSUES`,
+    )
+
+    console.log(
+      '==========================================',
+    )
+
+    const issueDocs: any[] = []
+
+    let issueNumber = 1
+
+    // ==================================================
+    // GUARANTEED USER ASSIGNMENT
+    // ==================================================
+
+    let normalUserIndex = 0
+
+    // ==================================================
+    // EXACT ISSUE DISTRIBUTION
+    // ==================================================
+
+    const sprintCount =
+      sprints.length
+
+    const baseIssuesPerSprint =
+      Math.floor(
+        TOTAL_ISSUES /
+          sprintCount,
+      )
+
+    const remainingIssues =
+      TOTAL_ISSUES %
+      sprintCount
+
+    let generatedIssueCount = 0
+
+    console.log(
+      `Total sprints: ${sprintCount}`,
+    )
+
+    console.log(
+      `Base issues per sprint: ${baseIssuesPerSprint}`,
+    )
+
+    console.log(
+      `Extra issues: ${remainingIssues}`,
+    )
+
+    // ==================================================
+    // LOOP THROUGH SPRINTS
+    // ==================================================
+
+    for (
+      let sprintIndex = 0;
+      sprintIndex <
+      sprints.length;
+      sprintIndex++
+    ) {
       const sprint =
-        randomItem(
-          sprints
-        );
+        sprints[sprintIndex]
+
+      const issueCount =
+        baseIssuesPerSprint +
+        (
+          sprintIndex <
+          remainingIssues
+            ? 1
+            : 0
+        )
 
       const sprintStart =
         startOfDay(
           new Date(
-            sprint.startDate
-          )
-        );
+            sprint.startDate,
+          ),
+        )
 
       const sprintEnd =
         endOfDay(
           new Date(
-            sprint.enddate
-          )
-        );
+            sprint.enddate,
+          ),
+        )
 
-      // ----------------------------------------------
-      // RANDOM STATUS
-      // ----------------------------------------------
-
-      const status =
-        randomItem(
-          issueStatuses
-        );
-
-      // ----------------------------------------------
-      // START DATE
-      // ----------------------------------------------
-
-      const startDate =
-        randomDate(
-          sprintStart,
-          sprintEnd
-        );
-
-      // ----------------------------------------------
-      // END DATE
-      // ----------------------------------------------
-
-      let endDate:
-        | Date
-        | null = null;
-
-      /*
-        DONE:
-
-        startDate -> endDate
-
-        Other statuses:
-
-        endDate = null
-      */
-
-      if (
-        status === "Done"
+      for (
+        let i = 0;
+        i < issueCount;
+        i++
       ) {
-        endDate =
+        // STATUS
+
+        const status =
+          randomItem(
+            issueStatuses,
+          )
+
+        // START DATE
+
+        const startDate =
           randomDate(
-            startDate,
-            sprintEnd
-          );
+            sprintStart,
+            sprintEnd,
+          )
+
+        // END DATE
+
+        let endDate:
+          | Date
+          | null = null
+
+        if (
+          status === 'Done'
+        ) {
+          endDate =
+            randomDate(
+              startDate,
+              sprintEnd,
+            )
+        }
+
+        // ASSIGNEE
+
+        let assignee
+
+        /*
+         * First 195 issues:
+         *
+         * user1  -> issue 1
+         * user2  -> issue 2
+         * ...
+         * user195 -> issue 195
+         *
+         * Remaining issues are random.
+         */
+
+        if (
+          normalUserIndex <
+          normalUsers.length
+        ) {
+          assignee =
+            normalUsers[
+              normalUserIndex
+            ]
+
+          normalUserIndex++
+        } else {
+          assignee =
+            randomItem(
+              normalUsers,
+            )
+        }
+
+        // CREATED BY
+
+        const createdBy =
+          randomItem(
+            adminUsers,
+          )
+
+        // ISSUE TYPE
+
+        const issueType =
+          randomItem(
+            issueTypes,
+          )
+
+        // EPIC
+
+        const epic =
+          randomItem(
+            epics,
+          )
+
+        // SAMPLE API CONTENT
+
+        const sampleContent =
+          createIssueContent(
+            issueNumber,
+            todos,
+            posts,
+          )
+
+        // CREATE ISSUE
+
+        issueDocs.push({
+          key:
+            `BOARD-${String(
+              issueNumber,
+            ).padStart(5, '0')}`,
+
+          title:
+            sampleContent.title,
+
+          description:
+            sampleContent.description,
+
+          status,
+
+          type:
+            issueType,
+
+          storyPoints:
+            randomItem(
+              storyPoints,
+            ),
+
+          priority:
+            randomItem(
+              priorities,
+            ),
+
+          assignee:
+            assignee._id,
+
+          epic,
+
+          createdBy:
+            createdBy._id,
+
+          sprint:
+            sprint._id,
+
+          startDate,
+
+          endDate,
+        })
+
+        issueNumber++
+        generatedIssueCount++
       }
+    }
 
-      // ----------------------------------------------
-      // ASSIGNEE
-      // ----------------------------------------------
+    // ==================================================
+    // EXACT ISSUE COUNT VALIDATION
+    // ==================================================
 
-      const assignee =
-        randomItem(
-          normalUsers
-        );
+    console.log('')
 
-      // ----------------------------------------------
-      // CREATED BY
-      // ----------------------------------------------
+    console.log(
+      `Generated issues: ${generatedIssueCount}`,
+    )
 
-      const createdBy =
-        randomItem(
-          adminUsers
-        );
-
-      // ----------------------------------------------
-      // ISSUE
-      // ----------------------------------------------
-
-      issueDocs.push({
-        key,
-
-        title:
-          `${randomItem(issueTypes)} - ${randomItem(epics)} #${i}`,
-
-        description:
-          `This is a ${status} issue created for ${sprint.name}. This seeded ticket is used for testing the Jira project management application.`,
-
-        status,
-
-        type:
-          randomItem(
-            issueTypes
-          ),
-
-        storyPoints:
-          randomItem(
-            storyPoints
-          ),
-
-        priority:
-          randomItem(
-            priorities
-          ),
-
-        assignee:
-          assignee._id,
-
-        epic:
-          randomItem(
-            epics
-          ),
-
-        createdBy:
-          createdBy._id,
-
-        sprint:
-          sprint._id,
-
-        startDate,
-
-        endDate,
-      });
+    if (
+      generatedIssueCount !==
+      TOTAL_ISSUES
+    ) {
+      throw new Error(
+        `Issue generation failed. Expected ${TOTAL_ISSUES}, generated ${generatedIssueCount}`,
+      )
     }
 
     // ==================================================
     // INSERT ISSUES
     // ==================================================
 
+    console.log('')
+
     console.log(
-      "Inserting issues..."
-    );
+      `Inserting exactly ${TOTAL_ISSUES} issues...`,
+    )
 
     const issues =
       await Issue.insertMany(
-        issueDocs
-      );
+        issueDocs,
+      )
 
     console.log(
-      `${issues.length} issues created`
-    );
+      `${issues.length} issues created`,
+    )
+
+    // ==================================================
+    // INSERT COUNT VALIDATION
+    // ==================================================
+
+    if (
+      issues.length !==
+      TOTAL_ISSUES
+    ) {
+      throw new Error(
+        `Issue count validation failed. Expected ${TOTAL_ISSUES}, got ${issues.length}`,
+      )
+    }
+
+    // ==================================================
+    // SPRINT / ISSUE DISTRIBUTION
+    // ==================================================
+
+    console.log('')
+
+    console.log(
+      '==========================================',
+    )
+
+    console.log(
+      'SPRINT / ISSUE DISTRIBUTION',
+    )
+
+    console.log(
+      '==========================================',
+    )
+
+    for (
+      const sprint of sprints
+    ) {
+      const count =
+        issues.filter(
+          (issue) =>
+            String(
+              issue.sprint,
+            ) ===
+            String(
+              sprint._id,
+            ),
+        ).length
+
+      console.log(
+        `${sprint.name}: ${count} issues`,
+      )
+    }
+
+    // ==================================================
+    // USER / ISSUE DISTRIBUTION
+    // ==================================================
+
+    console.log('')
+
+    console.log(
+      '==========================================',
+    )
+
+    console.log(
+      'USER / ISSUE DISTRIBUTION',
+    )
+
+    console.log(
+      '==========================================',
+    )
+
+    const usersWithoutIssues: string[] =
+      []
+
+    let totalAssignedIssues = 0
+
+    for (
+      const user of normalUsers
+    ) {
+      const assignedIssues =
+        issues.filter(
+          (issue) =>
+            String(
+              issue.assignee,
+            ) ===
+            String(
+              user._id,
+            ),
+        )
+
+      totalAssignedIssues +=
+        assignedIssues.length
+
+      console.log(
+        `${user.Username}: ${assignedIssues.length} issues`,
+      )
+
+      if (
+        assignedIssues.length ===
+        0
+      ) {
+        usersWithoutIssues.push(
+          user.Username,
+        )
+      }
+    }
+
+    console.log('')
+
+    console.log(
+      `Total assigned issues: ${totalAssignedIssues}`,
+    )
+
+    console.log(
+      `Users without issues: ${usersWithoutIssues.length}`,
+    )
+
+    if (
+      usersWithoutIssues.length >
+      0
+    ) {
+      console.log(
+        'Users without issues:',
+      )
+
+      usersWithoutIssues.forEach(
+        (username) => {
+          console.log(
+            ` - ${username}`,
+          )
+        },
+      )
+    } else {
+      console.log(
+        '✓ Every normal user has at least one assigned issue',
+      )
+    }
 
     // ==================================================
     // CREATE COMMENTS
     // ==================================================
 
-    console.log(
-      "Creating comments..."
-    );
+    console.log('')
 
-    const commentDocs: any[] = [];
+    console.log(
+      'Creating comments...',
+    )
+
+    const commentDocs: any[] =
+      []
 
     for (
-      let i = 0;
-      i < TOTAL_COMMENTS;
-      i++
+      const issue of issues
     ) {
-      // ----------------------------------------------
-      // RANDOM ISSUE
-      // ----------------------------------------------
-
-      const issue =
-        randomItem(
-          issues
-        );
-
-      // ----------------------------------------------
-      // RANDOM USER
-      // ----------------------------------------------
-
-      const user =
-        randomItem(
-          users
-        );
-
-      // ----------------------------------------------
-      // ISSUE START
-      // ----------------------------------------------
+      const commentCount =
+        randomNumber(
+          MIN_COMMENTS_PER_ISSUE,
+          MAX_COMMENTS_PER_ISSUE,
+        )
 
       const issueStart =
-        new Date(
-          issue.startDate
-        );
-
-      // ----------------------------------------------
-      // COMMENT DATE
-      // ----------------------------------------------
-
-      /*
-        Comment future mein nahi hoga.
-
-        Maximum:
-        29 September 2026
-      */
+        issue.startDate
+          ? new Date(
+              issue.startDate,
+            )
+          : SEED_START_DATE
 
       let commentEnd =
         new Date(
-          SEED_END_DATE
-        );
-
-      /*
-        Agar issue start date
-        seed end se aage ho,
-        to comment issue start par hoga.
-
-        Normally aisa nahi hoga
-        because all issues are inside
-        sprint dates.
-      */
+          SEED_END_DATE,
+        )
 
       if (
         issueStart.getTime() >
@@ -739,37 +1312,42 @@ const seedDatabase = async () => {
       ) {
         commentEnd =
           new Date(
-            issueStart
-          );
+            issueStart,
+          )
       }
 
-      const createdAt =
-        randomDate(
-          issueStart,
-          commentEnd
-        );
+      for (
+        let i = 0;
+        i < commentCount;
+        i++
+      ) {
+        const user =
+          randomItem(users)
 
-      // ----------------------------------------------
-      // COMMENT DOCUMENT
-      // ----------------------------------------------
+        const createdAt =
+          randomDate(
+            issueStart,
+            commentEnd,
+          )
 
-      commentDocs.push({
-        comment:
-          randomItem(
-            commentTexts
-          ),
+        commentDocs.push({
+          comment:
+            randomItem(
+              commentTexts,
+            ),
 
-        createdBy:
-          user._id,
+          createdBy:
+            user._id,
 
-        issue:
-          issue._id,
+          issue:
+            issue._id,
 
-        createdAt,
-
-        updatedAt:
           createdAt,
-      });
+
+          updatedAt:
+            createdAt,
+        })
+      }
     }
 
     // ==================================================
@@ -777,70 +1355,56 @@ const seedDatabase = async () => {
     // ==================================================
 
     console.log(
-      "Validating comments..."
-    );
+      'Validating comments...',
+    )
 
     const invalidComments =
       commentDocs.filter(
         (item) =>
           !item.comment ||
           !item.createdBy ||
-          !item.issue
-      );
+          !item.issue,
+      )
 
     if (
-      invalidComments.length > 0
+      invalidComments.length >
+      0
     ) {
       throw new Error(
-        `${invalidComments.length} invalid comments found`
-      );
+        `${invalidComments.length} invalid comments found`,
+      )
     }
-
-    console.log(
-      "All comments contain required fields"
-    );
 
     // ==================================================
     // INSERT COMMENTS
     // ==================================================
 
-    /*
-      VERY IMPORTANT:
-
-      DON'T USE:
-
-      comments.insertMany()
-
-      DON'T USE:
-
-      Comment.insertMany()
-
-      ONLY NATIVE MONGODB:
-    */
-
     await commentCollection.insertMany(
-      commentDocs
-    );
+      commentDocs,
+    )
 
     console.log(
-      `${commentDocs.length} comments created`
-    );
+      `${commentDocs.length} comments created`,
+    )
 
     // ==================================================
     // DATABASE COUNTS
     // ==================================================
 
     const userCount =
-      await User.countDocuments();
+      await User.countDocuments()
 
-    const sprintCount =
-      await Sprint.countDocuments();
+    const projectCount =
+      await Project.countDocuments()
+
+    const sprintCountDatabase =
+      await Sprint.countDocuments()
 
     const issueCount =
-      await Issue.countDocuments();
+      await Issue.countDocuments()
 
     const commentCount =
-      await commentCollection.countDocuments();
+      await commentCollection.countDocuments()
 
     // ==================================================
     // USER VALIDATION
@@ -851,58 +1415,65 @@ const seedDatabase = async () => {
         isVerified: {
           $ne: true,
         },
-      });
-
-    // ==================================================
-    // ADMIN VALIDATION
-    // ==================================================
+      })
 
     const adminCount =
       await User.countDocuments({
-        role: "admin",
-      });
+        role: 'admin',
+      })
 
     const normalUserCount =
       await User.countDocuments({
-        role: "user",
-      });
+        role: 'user',
+      })
+
+    // ==================================================
+    // AVATAR VALIDATION
+    // ==================================================
+
+    const usersWithoutAvatar =
+      await User.countDocuments({
+        $or: [
+          {
+            Avatar: {
+              $exists: false,
+            },
+          },
+          {
+            Avatar: '',
+          },
+          {
+            Avatar: null,
+          },
+        ],
+      })
 
     // ==================================================
     // ISSUE DATE VALIDATION
     // ==================================================
 
     const allIssues =
-      await Issue.find();
+      await Issue.find()
 
-    let invalidDateIssues = 0;
-
-    let doneIssues = 0;
-
-    let unfinishedIssues = 0;
-
-    let issuesOutsideSixMonths = 0;
+    let invalidDateIssues = 0
+    let doneIssues = 0
+    let unfinishedIssues = 0
+    let issuesOutsideSixMonths = 0
 
     for (
       const issue of allIssues
     ) {
-      // ----------------------------------------------
-      // START DATE REQUIRED
-      // ----------------------------------------------
-
       if (
         !issue.startDate
       ) {
-        invalidDateIssues++;
-
-        continue;
+        invalidDateIssues++
+        continue
       }
 
       const issueStart =
-        issue.startDate.getTime();
+        issue.startDate.getTime()
 
-      // ----------------------------------------------
-      // SIX MONTH DATE RANGE
-      // ----------------------------------------------
+      // START DATE RANGE
 
       if (
         issueStart <
@@ -910,373 +1481,601 @@ const seedDatabase = async () => {
         issueStart >
           SEED_END_DATE.getTime()
       ) {
-        issuesOutsideSixMonths++;
+        issuesOutsideSixMonths++
       }
 
-      // ----------------------------------------------
       // DONE
-      // ----------------------------------------------
 
       if (
-        issue.status === "Done"
+        issue.status ===
+        'Done'
       ) {
-        doneIssues++;
-
-        /*
-          Done MUST have endDate.
-        */
+        doneIssues++
 
         if (
           !issue.endDate
         ) {
-          invalidDateIssues++;
-
-          continue;
+          invalidDateIssues++
+          continue
         }
-
-        /*
-          endDate cannot be
-          before startDate.
-        */
 
         if (
           issue.endDate.getTime() <
           issue.startDate.getTime()
         ) {
-          invalidDateIssues++;
+          invalidDateIssues++
         }
-
-        /*
-          endDate cannot be
-          after seed date.
-        */
 
         if (
           issue.endDate.getTime() >
           SEED_END_DATE.getTime()
         ) {
-          invalidDateIssues++;
+          invalidDateIssues++
         }
       }
 
-      // ----------------------------------------------
       // NOT DONE
-      // ----------------------------------------------
 
       else {
-        unfinishedIssues++;
-
-        /*
-          Non-Done MUST have null endDate.
-        */
+        unfinishedIssues++
 
         if (
           issue.endDate
         ) {
-          invalidDateIssues++;
+          invalidDateIssues++
         }
       }
     }
+
+    // ==================================================
+    // PROJECT / SPRINT VALIDATION
+    // ==================================================
+
+    const sprintsWithoutProject =
+      await Sprint.countDocuments({
+        $or: [
+          {
+            project: {
+              $exists: false,
+            },
+          },
+          {
+            project: null,
+          },
+        ],
+      })
+
+    const issuesWithoutSprint =
+      await Issue.countDocuments({
+        $or: [
+          {
+            sprint: {
+              $exists: false,
+            },
+          },
+          {
+            sprint: null,
+          },
+        ],
+      })
+
+    // ==================================================
+    // ISSUE ASSIGNEE VALIDATION
+    // ==================================================
+
+    const issuesWithoutAssignee =
+      await Issue.countDocuments({
+        $or: [
+          {
+            assignee: {
+              $exists: false,
+            },
+          },
+          {
+            assignee: null,
+          },
+        ],
+      })
 
     // ==================================================
     // COMMENT VALIDATION
     // ==================================================
 
     const commentsWithoutIssue =
-      await commentCollection.countDocuments({
-        issue: {
-          $exists: false,
+      await commentCollection.countDocuments(
+        {
+          issue: {
+            $exists: false,
+          },
         },
-      });
+      )
 
     const commentsWithoutText =
-      await commentCollection.countDocuments({
-        comment: {
-          $exists: false,
+      await commentCollection.countDocuments(
+        {
+          comment: {
+            $exists: false,
+          },
         },
-      });
+      )
 
     const commentsWithoutCreator =
-      await commentCollection.countDocuments({
-        createdBy: {
-          $exists: false,
+      await commentCollection.countDocuments(
+        {
+          createdBy: {
+            $exists: false,
+          },
         },
-      });
+      )
 
     // ==================================================
-    // PRINT DATABASE COUNTS
+    // PRINT COUNTS
     // ==================================================
 
-    console.log("");
+    console.log('')
 
     console.log(
-      "=========================================="
-    );
+      '==========================================',
+    )
 
     console.log(
-      "          DATABASE COUNTS"
-    );
+      'DATABASE COUNTS',
+    )
 
     console.log(
-      "=========================================="
-    );
+      '==========================================',
+    )
 
     console.log(
-      `Users: ${userCount}`
-    );
+      `Users: ${userCount}`,
+    )
 
     console.log(
-      `Admins: ${adminCount}`
-    );
+      `Admins: ${adminCount}`,
+    )
 
     console.log(
-      `Normal users: ${normalUserCount}`
-    );
+      `Normal users: ${normalUserCount}`,
+    )
 
     console.log(
-      `Sprints: ${sprintCount}`
-    );
+      `Users without avatar: ${usersWithoutAvatar}`,
+    )
 
     console.log(
-      `Issues: ${issueCount}`
-    );
+      `Projects: ${projectCount}`,
+    )
 
     console.log(
-      `Comments: ${commentCount}`
-    );
+      `Sprints: ${sprintCountDatabase}`,
+    )
 
     console.log(
-      `Unverified users: ${unverifiedUsers}`
-    );
+      `Issues: ${issueCount}`,
+    )
+
+    console.log(
+      `Comments: ${commentCount}`,
+    )
+
+    console.log(
+      `Unverified users: ${unverifiedUsers}`,
+    )
+
+    console.log(
+      `Issues without assignee: ${issuesWithoutAssignee}`,
+    )
 
     // ==================================================
     // ISSUE DATE RESULTS
     // ==================================================
 
-    console.log("");
+    console.log('')
 
     console.log(
-      "=========================================="
-    );
+      '==========================================',
+    )
 
     console.log(
-      "          ISSUE DATE VALIDATION"
-    );
+      'ISSUE DATE VALIDATION',
+    )
 
     console.log(
-      "=========================================="
-    );
+      '==========================================',
+    )
 
     console.log(
-      `Done issues: ${doneIssues}`
-    );
+      `Done issues: ${doneIssues}`,
+    )
 
     console.log(
-      `Unfinished issues: ${unfinishedIssues}`
-    );
+      `Unfinished issues: ${unfinishedIssues}`,
+    )
 
     console.log(
-      `Invalid issue date records: ${invalidDateIssues}`
-    );
+      `Invalid issue date records: ${invalidDateIssues}`,
+    )
 
     console.log(
-      `Issues outside 6-month range: ${issuesOutsideSixMonths}`
-    );
+      `Issues outside 6-month range: ${issuesOutsideSixMonths}`,
+    )
+
+    // ==================================================
+    // RELATIONSHIP VALIDATION
+    // ==================================================
+
+    console.log('')
+
+    console.log(
+      '==========================================',
+    )
+
+    console.log(
+      'RELATIONSHIP VALIDATION',
+    )
+
+    console.log(
+      '==========================================',
+    )
+
+    console.log(
+      `Sprints without project: ${sprintsWithoutProject}`,
+    )
+
+    console.log(
+      `Issues without sprint: ${issuesWithoutSprint}`,
+    )
+
+    console.log(
+      `Issues without assignee: ${issuesWithoutAssignee}`,
+    )
+
+    // ==================================================
+    // USER ASSIGNMENT VALIDATION
+    // ==================================================
+
+    console.log('')
+
+    console.log(
+      '==========================================',
+    )
+
+    console.log(
+      'USER ASSIGNMENT VALIDATION',
+    )
+
+    console.log(
+      '==========================================',
+    )
+
+    console.log(
+      `Normal users: ${normalUsers.length}`,
+    )
+
+    console.log(
+      `Users without assigned issues: ${usersWithoutIssues.length}`,
+    )
+
+    if (
+      usersWithoutIssues.length >
+      0
+    ) {
+      console.log(
+        'Users without issues:',
+      )
+
+      usersWithoutIssues.forEach(
+        (username) => {
+          console.log(
+            ` - ${username}`,
+          )
+        },
+      )
+    } else {
+      console.log(
+        '✓ Every normal user has at least one assigned issue',
+      )
+    }
 
     // ==================================================
     // COMMENT RESULTS
     // ==================================================
 
-    console.log("");
+    console.log('')
 
     console.log(
-      "=========================================="
-    );
+      '==========================================',
+    )
 
     console.log(
-      "          COMMENT VALIDATION"
-    );
+      'COMMENT VALIDATION',
+    )
 
     console.log(
-      "=========================================="
-    );
+      '==========================================',
+    )
 
     console.log(
-      `Comments without issue: ${commentsWithoutIssue}`
-    );
+      `Comments without issue: ${commentsWithoutIssue}`,
+    )
 
     console.log(
-      `Comments without text: ${commentsWithoutText}`
-    );
+      `Comments without text: ${commentsWithoutText}`,
+    )
 
     console.log(
-      `Comments without creator: ${commentsWithoutCreator}`
-    );
+      `Comments without creator: ${commentsWithoutCreator}`,
+    )
 
     // ==================================================
     // FINAL VALIDATION
     // ==================================================
 
     if (
-      userCount !== TOTAL_USERS
+      userCount !==
+      TOTAL_USERS
     ) {
       throw new Error(
-        "User count validation failed"
-      );
+        'User count validation failed',
+      )
     }
 
     if (
-      adminCount !== ADMIN_COUNT
+      adminCount !==
+      ADMIN_COUNT
     ) {
       throw new Error(
-        "Admin count validation failed"
-      );
+        'Admin count validation failed',
+      )
     }
 
     if (
       normalUserCount !==
-      TOTAL_USERS - ADMIN_COUNT
+      TOTAL_USERS -
+        ADMIN_COUNT
     ) {
       throw new Error(
-        "Normal user count validation failed"
-      );
+        'Normal user count validation failed',
+      )
     }
 
     if (
-      sprintCount !== TOTAL_SPRINTS
+      usersWithoutAvatar !==
+      0
     ) {
       throw new Error(
-        "Sprint count validation failed"
-      );
+        'Some users do not have avatars',
+      )
     }
 
     if (
-      issueCount !== TOTAL_ISSUES
+      projectCount !==
+      TOTAL_PROJECTS
     ) {
       throw new Error(
-        "Issue count validation failed"
-      );
+        'Project count validation failed',
+      )
     }
 
     if (
-      commentCount !==
-      TOTAL_COMMENTS
+      sprintCountDatabase <
+      TOTAL_PROJECTS *
+        MIN_SPRINTS_PER_PROJECT
     ) {
       throw new Error(
-        "Comment count validation failed"
-      );
+        'Sprint count validation failed',
+      )
     }
 
     if (
-      unverifiedUsers !== 0
+      issueCount !==
+      TOTAL_ISSUES
     ) {
       throw new Error(
-        "Some users are not verified"
-      );
+        `Issue count validation failed. Expected ${TOTAL_ISSUES}, got ${issueCount}`,
+      )
     }
 
     if (
-      invalidDateIssues !== 0
+      unverifiedUsers !==
+      0
     ) {
       throw new Error(
-        "Issue date validation failed"
-      );
+        'Some users are not verified',
+      )
     }
 
     if (
-      issuesOutsideSixMonths !== 0
+      invalidDateIssues !==
+      0
     ) {
       throw new Error(
-        "Some issues are outside the 6-month date range"
-      );
+        'Issue date validation failed',
+      )
     }
 
     if (
-      commentsWithoutIssue !== 0 ||
-      commentsWithoutText !== 0 ||
-      commentsWithoutCreator !== 0
+      issuesOutsideSixMonths !==
+      0
     ) {
       throw new Error(
-        "Comment validation failed"
-      );
+        'Some issues are outside the 6-month date range',
+      )
+    }
+
+    if (
+      sprintsWithoutProject !==
+      0
+    ) {
+      throw new Error(
+        'Some sprints do not belong to a project',
+      )
+    }
+
+    if (
+      issuesWithoutSprint !==
+      0
+    ) {
+      throw new Error(
+        'Some issues do not belong to sprints',
+      )
+    }
+
+    if (
+      issuesWithoutAssignee !==
+      0
+    ) {
+      throw new Error(
+        'Some issues do not have an assignee',
+      )
+    }
+
+    if (
+      usersWithoutIssues.length !==
+      0
+    ) {
+      throw new Error(
+        'Some normal users do not have assigned issues',
+      )
+    }
+
+    if (
+      commentsWithoutIssue !==
+        0 ||
+      commentsWithoutText !==
+        0 ||
+      commentsWithoutCreator !==
+        0
+    ) {
+      throw new Error(
+        'Comment validation failed',
+      )
     }
 
     // ==================================================
     // SUCCESS
     // ==================================================
 
-    console.log("");
+    console.log('')
 
     console.log(
-      "=========================================="
-    );
+      '==========================================',
+    )
 
     console.log(
-      "       SEED COMPLETED SUCCESSFULLY"
-    );
+      'SEED COMPLETED SUCCESSFULLY',
+    )
 
     console.log(
-      "=========================================="
-    );
+      '==========================================',
+    )
 
-    console.log("");
-
-    console.log(
-      "Seed summary:"
-    );
+    console.log('')
 
     console.log(
-      `✓ ${TOTAL_USERS} verified users`
-    );
+      'Seed summary:',
+    )
 
     console.log(
-      `✓ ${ADMIN_COUNT} admins`
-    );
+      `✓ ${TOTAL_USERS} verified users`,
+    )
 
     console.log(
-      `✓ ${TOTAL_USERS - ADMIN_COUNT} normal users`
-    );
+      `✓ ${ADMIN_COUNT} admins`,
+    )
 
     console.log(
-      `✓ ${TOTAL_SPRINTS} sprints`
-    );
+      `✓ ${
+        TOTAL_USERS -
+        ADMIN_COUNT
+      } normal users`,
+    )
 
     console.log(
-      `✓ ${TOTAL_ISSUES} issues`
-    );
+      `✓ ${projectCount} projects`,
+    )
 
     console.log(
-      `✓ ${TOTAL_COMMENTS} comments`
-    );
+      `✓ ${sprintCountDatabase} sprints`,
+    )
 
     console.log(
-      "✓ Issue dates are valid"
-    );
+      `✓ ${TOTAL_ISSUES} issues`,
+    )
 
     console.log(
-      "✓ All users are verified"
-    );
+      `✓ ${commentCount} comments`,
+    )
 
     console.log(
-      "✓ Data is inside the 6-month range"
-    );
+      '✓ All users have avatars',
+    )
 
+    console.log(
+      '✓ All normal users have at least one issue',
+    )
+
+    console.log(
+      '✓ All sprints belong to projects',
+    )
+
+    console.log(
+      '✓ All issues belong to sprints',
+    )
+
+    console.log(
+      '✓ All issues have assignees',
+    )
+
+    console.log(
+      '✓ Issue titles/descriptions use sample API data',
+    )
+
+    console.log(
+      '✓ Issue dates are valid',
+    )
+
+    console.log(
+      '✓ All users are verified',
+    )
+
+    console.log(
+      '✓ Data is inside the 6-month range',
+    )
+
+    console.log('')
+
+    console.log(
+      'Login credentials:',
+    )
+
+    console.log(
+      'Admin: admin1@jira.com',
+    )
+
+    console.log(
+      'Normal user: user1@jira.com',
+    )
+
+    console.log(
+      'Password: Password123!',
+    )
   } catch (error) {
     console.error(
-      "SEED ERROR:",
-      error
-    );
+      'SEED ERROR:',
+      error,
+    )
   } finally {
-    await mongoose.disconnect();
+    await mongoose.disconnect()
 
     console.log(
-      "MongoDB disconnected"
-    );
+      'MongoDB disconnected',
+    )
   }
-};
+}
 
 // ======================================================
 // RUN
 // ======================================================
 
-seedDatabase();
+seedDatabase()
