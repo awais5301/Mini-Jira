@@ -33,6 +33,7 @@ export const getSelectedProject = (
 export const getProjectSprints = (
   sprints: Sprint[] = [],
   selectedProject: string = 'all',
+  newestFirst = false,
 ): Sprint[] => {
   if (!Array.isArray(sprints)) {
     return []
@@ -42,7 +43,7 @@ export const getProjectSprints = (
     return sprints
   }
 
-  return sprints.filter((sprint) => {
+  const projectSprints = sprints.filter((sprint) => {
     const projectId = getId(sprint.project)
 
     return (
@@ -50,6 +51,14 @@ export const getProjectSprints = (
       String(projectId) === String(selectedProject)
     )
   })
+
+  return newestFirst
+    ? [...projectSprints].sort(
+        (first, second) =>
+          new Date(second.startDate || 0).getTime() -
+          new Date(first.startDate || 0).getTime(),
+      )
+    : projectSprints
 }
 
 // ======================================================
@@ -99,21 +108,20 @@ export const getProjectOptions = (
 
 export const getSprintOptions = (
   projectSprints: Sprint[] = [],
+  includeAll = true,
 ) => {
   if (!Array.isArray(projectSprints)) {
     return []
   }
 
-  return [
-    {
-      label: 'All Sprints',
-      value: 'all',
-    },
-    ...projectSprints.map((sprint) => ({
+  const options = projectSprints.map((sprint) => ({
       label: sprint.name,
       value: sprint._id,
-    })),
-  ]
+    }))
+
+  return includeAll
+    ? [{ label: 'All Sprints', value: 'all' }, ...options]
+    : options
 }
 
 // ======================================================
@@ -147,6 +155,25 @@ export const filterIssuesByProject = (
   })
 }
 
+export const filterIssuesBySprint = (
+  issues: Issue[] = [],
+  selectedSprint: string = 'all',
+): Issue[] => {
+  if (!Array.isArray(issues)) {
+    return []
+  }
+
+  if (!selectedSprint || selectedSprint === 'all') {
+    return issues
+  }
+
+  return issues.filter((issue) => {
+    const sprintId = getId(issue.sprint)
+
+    return sprintId !== '' && String(sprintId) === String(selectedSprint)
+  })
+}
+
 // ======================================================
 // FILTER ISSUES BY PROJECT + SPRINT
 // ======================================================
@@ -156,28 +183,12 @@ export const filterIssuesByProjectAndSprint = (
   selectedProject: string = 'all',
   selectedSprint: string = 'all',
 ): Issue[] => {
-  let filteredIssues = filterIssuesByProject(
+  const projectIssues = filterIssuesByProject(
     issues,
     selectedProject,
   )
 
-  if (
-    !selectedSprint ||
-    selectedSprint === 'all'
-  ) {
-    return filteredIssues
-  }
-
-  filteredIssues = filteredIssues.filter((issue) => {
-    const sprintId = getId(issue.sprint)
-
-    return (
-      sprintId !== '' &&
-      String(sprintId) === String(selectedSprint)
-    )
-  })
-
-  return filteredIssues
+  return filterIssuesBySprint(projectIssues, selectedSprint)
 }
 
 // ======================================================

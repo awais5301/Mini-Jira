@@ -23,6 +23,8 @@ import { getSprints } from '../../api/sprint.api'
 import { getProjects } from '../../api/project.api'
 
 import useMe from '../../hooks/useMe'
+import { getId } from '../../utils/ids'
+import { filterIssues } from '../../functions/issueFilters.function'
 
 const { Text } = Typography
 
@@ -135,14 +137,9 @@ const Home = ({
       return []
     }
 
-    return sprints.filter((sprint) => {
-      const projectId =
-        typeof sprint.project === 'string'
-          ? sprint.project
-          : sprint.project?._id
-
-      return projectId === selectedProject
-    })
+    return sprints.filter(
+      (sprint) => getId(sprint.project) === selectedProject,
+    )
   }, [sprints, selectedProject])
 
   // -----------------------------
@@ -178,32 +175,7 @@ const Home = ({
   // FILTER ISSUES
   // -----------------------------
 
-  const filteredIssues = issues.filter((issue) => {
-    const epicMatch =
-      !filters.epic ||
-      issue.epic === filters.epic
-
-    const priorityMatch =
-      !filters.priority ||
-      issue.priority === filters.priority
-
-    const typeMatch =
-      !filters.type ||
-      issue.type === filters.type
-
-    const sprintMatch =
-      !filters.sprint ||
-      (typeof issue.sprint === 'string'
-        ? issue.sprint === filters.sprint
-        : issue.sprint?._id === filters.sprint)
-
-    return (
-      epicMatch &&
-      priorityMatch &&
-      typeMatch &&
-      sprintMatch
-    )
-  })
+  const filteredIssues = filterIssues(issues, filters)
 
   // -----------------------------
   // SELECTED ISSUE

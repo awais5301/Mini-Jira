@@ -11,7 +11,7 @@ import type { Dayjs } from 'dayjs'
 import type {
   Project,
   Sprint,
-} from '../../functions/projectsprint.function'
+} from '../../types/common'
 
 const { Text } = Typography
 

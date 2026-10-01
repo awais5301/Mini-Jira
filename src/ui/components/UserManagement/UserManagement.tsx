@@ -1,21 +1,15 @@
 import { useState } from 'react'
 
 import {
-  Avatar,
   Button,
   Card,
   Divider,
   Flex,
-  Space,
-  Table,
   Tag,
   Typography,
 } from 'antd'
 
 import {
-  DeleteOutlined,
-  ArrowUpOutlined,
-  ArrowDownOutlined,
   SettingOutlined,
   TeamOutlined,
   PlusOutlined,
@@ -25,7 +19,7 @@ import useUsers from '../../hooks/useUsers'
 import useMe from '../../hooks/useMe'
 import { deleteuser, updateRole } from '../../api/admin.api'
 import Signup from '../../pages/auth/signup'
-import defaultAvatar from '../../assets/default-avatar.avif'
+import UserTable from './UserTable'
 
 const UserManagement = () => {
   const { Email } = useMe()
@@ -69,150 +63,6 @@ const UserManagement = () => {
       alert('Unable to delete user')
     }
   }
-
-  const columns = [
-    {
-      title: 'User',
-      key: 'user',
-      render: (
-        _: unknown,
-        record: (typeof users)[number],
-      ) => (
-        <Flex align="center" gap={12}>
-          <Flex
-            align="center"
-            justify="center"
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 8,
-              background: '#f0f5ff',
-              flexShrink: 0,
-            }}
-          >
-            <Avatar
-              size={28}
-              src={
-                record.Avatar &&
-                record.Avatar.trim() !== ''
-                  ? record.Avatar
-                  : defaultAvatar
-              }
-            />
-          </Flex>
-
-          <Flex
-            vertical
-            gap={2}
-            style={{
-              minWidth: 0,
-            }}
-          >
-            <Typography.Text strong>
-              {record.Username}
-            </Typography.Text>
-
-            <Typography.Text
-              type="secondary"
-              style={{
-                fontSize: 12,
-              }}
-            >
-              {record.Email}
-            </Typography.Text>
-          </Flex>
-        </Flex>
-      ),
-    },
-
-    {
-      title: 'Role',
-      dataIndex: 'role',
-      key: 'role',
-      width: 130,
-      render: (role: string) => (
-        <Tag
-          color={role === 'admin' ? 'blue' : 'default'}
-          style={{
-            margin: 0,
-            borderRadius: 6,
-            padding: '3px 9px',
-            fontSize: 11,
-            fontWeight: 600,
-          }}
-        >
-          {role.toUpperCase()}
-        </Tag>
-      ),
-    },
-
-    {
-      title: 'Actions',
-      key: 'actions',
-      width: 230,
-      render: (
-        _: unknown,
-        record: (typeof users)[number],
-      ) => {
-        const isCurrentUser =
-          record.Email?.trim().toLowerCase() ===
-          Email?.trim().toLowerCase()
-
-        if (isCurrentUser) {
-          return (
-            <Tag
-              color="blue"
-              style={{
-                margin: 0,
-                borderRadius: 6,
-              }}
-            >
-              Current User
-            </Tag>
-          )
-        }
-
-        return (
-          <Space size={4}>
-            {record.role === 'admin' ? (
-              <Button
-                onClick={() =>
-                  handlePromoteDemote(record._id)
-                }
-                type="text"
-                icon={<ArrowDownOutlined />}
-              >
-                Demote
-              </Button>
-            ) : (
-              <Button
-                onClick={() =>
-                  handlePromoteDemote(record._id)
-                }
-                type="text"
-                icon={<ArrowUpOutlined />}
-              >
-                Promote
-              </Button>
-            )}
-
-            {record.role !== 'admin' && (
-              <Button
-                onClick={() =>
-                  handleDelete(record._id)
-                }
-                type="text"
-                danger
-                icon={<DeleteOutlined />}
-              >
-                Delete
-              </Button>
-            )}
-          </Space>
-        )
-      },
-    },
-  ]
 
   return (
     <>
@@ -516,17 +366,11 @@ const UserManagement = () => {
               </Typography.Text>
             </Flex>
 
-            <Table
-              columns={columns}
-              dataSource={adminUsers}
-              rowKey="_id"
-              pagination={false}
-              size="middle"
-              bordered
-              style={{
-                borderRadius: 10,
-                overflow: 'hidden',
-              }}
+            <UserTable
+              users={adminUsers}
+              currentUserEmail={Email}
+              onPromoteDemote={handlePromoteDemote}
+              onDelete={handleDelete}
             />
           </Flex>
 
@@ -558,17 +402,11 @@ const UserManagement = () => {
               </Typography.Text>
             </Flex>
 
-            <Table
-              columns={columns}
-              dataSource={normalUsers}
-              rowKey="_id"
-              pagination={false}
-              size="middle"
-              bordered
-              style={{
-                borderRadius: 10,
-                overflow: 'hidden',
-              }}
+            <UserTable
+              users={normalUsers}
+              currentUserEmail={Email}
+              onPromoteDemote={handlePromoteDemote}
+              onDelete={handleDelete}
             />
           </Flex>
         </div>

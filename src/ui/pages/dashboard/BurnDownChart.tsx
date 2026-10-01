@@ -10,11 +10,15 @@ import {
 import {
   filterIssuesBySprint,
   getSelectedSprint,
-} from '../../functions/dashboard.function'
+} from '../../functions/projectsprint.function'
 import type {
   Issue,
   Sprint,
-} from '../../functions/dashboard.function'
+} from '../../types/common'
+import {
+  getAllSprintsBurndown,
+  getSelectedSprintBurndown,
+} from './burndownData'
 
 const { Title, Text } = Typography
 
@@ -58,226 +62,15 @@ const SprintBurndownChart = ({
     [issues, selectedSprint, currentSprint],
   )
 
-  const selectedSprintData = useMemo(() => {
-    if (
-      !currentSprint?.startDate ||
-      sprintIssues.length === 0
-    ) {
-      return {
-        categories: [],
-        remaining: [],
-      }
-    }
+  const selectedSprintData = useMemo(
+    () => getSelectedSprintBurndown(currentSprint, sprintIssues),
+    [currentSprint, sprintIssues],
+  )
 
-    const startDate = new Date(
-      currentSprint.startDate,
-    )
-
-    const endDate = currentSprint.enddate
-      ? new Date(currentSprint.enddate)
-      : new Date(startDate)
-
-    if (!currentSprint.enddate) {
-      endDate.setDate(
-        startDate.getDate() + 13,
-      )
-    }
-
-    const totalIssues = sprintIssues.length
-
-    const currentRemaining =
-      sprintIssues.filter(
-        (issue) => issue.status !== 'Done',
-      ).length
-
-    const currentDate = new Date()
-
-    const totalDays = Math.max(
-      1,
-      Math.ceil(
-        (endDate.getTime() -
-          startDate.getTime()) /
-          (1000 * 60 * 60 * 24),
-      ),
-    )
-
-    const categories: string[] = []
-    const remaining: (number | null)[] = []
-
-    for (
-      let day = 0;
-      day <= totalDays;
-      day++
-    ) {
-      const date = new Date(startDate)
-
-      date.setDate(
-        startDate.getDate() + day,
-      )
-
-      categories.push(
-        date.toLocaleDateString(
-          'en-US',
-          {
-            month: 'short',
-            day: 'numeric',
-          },
-        ),
-      )
-
-      if (date > currentDate) {
-        remaining.push(null)
-        continue
-      }
-
-      if (
-        date.toDateString() ===
-        currentDate.toDateString()
-      ) {
-        remaining.push(currentRemaining)
-        continue
-      }
-
-      const progress = day / totalDays
-
-      const estimatedRemaining =
-        Math.round(
-          totalIssues -
-            totalIssues *
-              progress *
-              (totalIssues -
-                currentRemaining) /
-              Math.max(
-                totalIssues,
-                1,
-              ),
-        )
-
-      remaining.push(
-        Math.max(
-          currentRemaining,
-          estimatedRemaining,
-        ),
-      )
-    }
-
-    return {
-      categories,
-      remaining,
-    }
-  }, [currentSprint, sprintIssues])
-
-  const allSprintsData = useMemo(() => {
-    const validSprints = sprints.filter(
-      (sprint) => sprint.startDate,
-    )
-
-    let maxDays = 0
-
-    const sprintData = validSprints.map(
-      (sprint) => {
-        const sprintIssues =
-          filterIssuesBySprint(
-            issues,
-            sprint._id,
-          )
-
-        const startDate = new Date(
-          sprint.startDate!,
-        )
-
-        const endDate = sprint.enddate
-          ? new Date(sprint.enddate)
-          : new Date(startDate)
-
-        if (!sprint.enddate) {
-          endDate.setDate(
-            startDate.getDate() + 13,
-          )
-        }
-
-        const totalIssues =
-          sprintIssues.length
-
-        const currentRemaining =
-          sprintIssues.filter(
-            (issue) =>
-              issue.status !== 'Done',
-          ).length
-
-        const totalDays = Math.max(
-          1,
-          Math.ceil(
-            (endDate.getTime() -
-              startDate.getTime()) /
-              (1000 * 60 * 60 * 24),
-          ),
-        )
-
-        maxDays = Math.max(
-          maxDays,
-          totalDays,
-        )
-
-        const remaining: (
-          | number
-          | null
-        )[] = []
-
-        for (
-          let day = 0;
-          day <= totalDays;
-          day++
-        ) {
-          if (totalIssues === 0) {
-            remaining.push(0)
-            continue
-          }
-
-          const progress =
-            day / totalDays
-
-          const estimatedRemaining =
-            Math.round(
-              totalIssues -
-                totalIssues *
-                  progress *
-                  (totalIssues -
-                    currentRemaining) /
-                  Math.max(
-                    totalIssues,
-                    1,
-                  ),
-            )
-
-          remaining.push(
-            Math.max(
-              currentRemaining,
-              estimatedRemaining,
-            ),
-          )
-        }
-
-        return {
-          name: sprint.name,
-          remaining,
-        }
-      },
-    )
-
-    const categories = Array.from(
-      {
-        length: maxDays + 1,
-      },
-      (_, index) =>
-        `Day ${index + 1}`,
-    )
-
-    return {
-      categories,
-      sprintData,
-    }
-  }, [sprints, issues])
+  const allSprintsData = useMemo(
+    () => getAllSprintsBurndown(sprints, issues),
+    [sprints, issues],
+  )
 
   const options: ApexOptions = useMemo(() => {
     const baseOptions: ApexOptions = {

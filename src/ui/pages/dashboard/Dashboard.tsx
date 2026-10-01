@@ -22,7 +22,7 @@ import {
 } from '@ant-design/icons'
 
 import PieChart from './PieChart'
-import DashboardCard from './components/DashboardCard'
+import DashboardSummaryCards from './components/DashboardSummaryCards'
 import DashboardChart from './components/DashboardChart'
 import BurnDownChart from './BurnDownChart'
 
@@ -37,19 +37,16 @@ import {
   getSelectedProject,
   getSelectedSprint,
   filterIssuesByProjectAndSprint,
-  formatDate,
-} from '../../functions/projectsprint.function'
-
-import {
   getIssueStatusCounts,
   getIssuesBySprint,
-} from '../../functions/dashboard.function'
+  formatDate,
+} from '../../functions/projectsprint.function'
 
 import type {
   Project,
   Sprint,
   Issue,
-} from '../../functions/projectSprint.function'
+} from '../../types/common'
 
 const { Title, Text } = Typography
 
@@ -163,6 +160,7 @@ const Dashboard = () => {
       getProjectSprints(
         sprints,
         selectedProject,
+        true,
       ),
     [
       sprints,
@@ -464,61 +462,7 @@ const Dashboard = () => {
         </Flex>
       </Card>
 
-      {/* SUMMARY CARDS */}
-      <Row
-        gutter={[16, 16]}
-        style={{
-          marginBottom: 24,
-        }}
-      >
-        <Col
-          xs={24}
-          sm={12}
-          lg={6}
-        >
-          <DashboardCard
-            title="Total Issues"
-            value={taskCounts.total}
-          />
-        </Col>
-
-        <Col
-          xs={24}
-          sm={12}
-          lg={6}
-        >
-          <DashboardCard
-            title="To Do"
-            value={taskCounts.todo}
-          />
-        </Col>
-
-        <Col
-          xs={24}
-          sm={12}
-          lg={6}
-        >
-          <DashboardCard
-            title="In Progress"
-            value={
-              taskCounts.inProgress
-            }
-          />
-        </Col>
-
-        <Col
-          xs={24}
-          sm={12}
-          lg={6}
-        >
-          <DashboardCard
-            title="Completed"
-            value={
-              taskCounts.completed
-            }
-          />
-        </Col>
-      </Row>
+      <DashboardSummaryCards counts={taskCounts} />
 
       {/* CHARTS */}
       <Row gutter={[16, 16]}>

@@ -8,6 +8,7 @@ import IssueCard from '../../components/Forms/CreateIssue'
 import CreateSprint from '../../components/Forms/CreateSprint'
 import { getSprints } from '../../api/sprint.api'
 import useMe from '../../hooks/useMe'
+import { filterIssues } from '../../functions/issueFilters.function'
 
 type Status = 'To Do' | 'In Progress' | 'In Review' | 'Done'
 
@@ -54,30 +55,7 @@ const Home = ({
     loadSprints()
   }, [])
 
-  const filteredIssues = issues.filter((issue) => {
-    const epicMatch =
-      !filters.epic || issue.epic === filters.epic
-
-    const priorityMatch =
-      !filters.priority ||
-      issue.priority === filters.priority
-
-    const typeMatch =
-      !filters.type || issue.type === filters.type
-
-    const sprintMatch =
-      !filters.sprint ||
-      (typeof issue.sprint === 'string'
-        ? issue.sprint === filters.sprint
-        : issue.sprint?._id === filters.sprint)
-
-    return (
-      epicMatch &&
-      priorityMatch &&
-      typeMatch &&
-      sprintMatch
-    )
-  })
+  const filteredIssues = filterIssues(issues, filters)
 
   const selectedIssue = issues.find(
     (issue) => issue._id === editId
