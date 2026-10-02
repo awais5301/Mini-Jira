@@ -20,6 +20,7 @@ import {
 import { getIssues } from '../../api/issue.api'
 import type { Issue } from '../../types/issue'
 import type { Sprint } from '../../types/sprint'
+import { getArrayResponse } from '../../utils/apiResponse'
 
 const { Text } = Typography
 
@@ -60,11 +61,7 @@ const AllIssues = () => {
     const loadIssues = async () => {
       try {
         const response = await getIssues()
-        setIssues(
-          Array.isArray(response)
-            ? response
-            : response?.data || [],
-        )
+        setIssues(getArrayResponse<Issue>(response))
       } catch (error) {
         console.error('Unable to fetch issues:', error)
       } finally {

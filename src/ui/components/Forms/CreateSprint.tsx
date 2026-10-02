@@ -14,12 +14,14 @@ import type { Sprint } from '../../types/sprint'
 
 interface CreateSprintProps {
   open: boolean
+  projectId: string
   onClose: () => void
   onCreated: (sprint: Sprint) => Promise<void>
 }
 
 const CreateSprint = ({
   open,
+  projectId,
   onClose,
   onCreated,
 }: CreateSprintProps) => {
@@ -29,8 +31,8 @@ const CreateSprint = ({
   const [loading, setLoading] = useState(false)
 
   const handleCreate = async () => {
-    if (!name.trim() || !startDate || !enddate) {
-      message.error('Please fill all fields')
+    if (!name.trim() || !startDate || !enddate || !projectId) {
+      message.error('Select a project and fill all fields')
       return
     }
 
@@ -46,6 +48,7 @@ const CreateSprint = ({
         name: name.trim(),
         startDate,
         enddate,
+        project: projectId,
       })
 
       message.success('Sprint created successfully')

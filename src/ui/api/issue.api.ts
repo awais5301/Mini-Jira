@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import type { IssuePriority, IssueStatus, IssueType } from '../types/common'
 
 const getIssues = async () => {
   return apiClient('/issues')
@@ -11,10 +12,10 @@ const updateIssue = async (
   data: {
     title: string
     description: string
-    status: 'To Do' | 'In Progress' | 'In Review' | 'Done'
-    type: 'Task' | 'Story' | 'Bug'
+    status: IssueStatus
+    type: IssueType
     storyPoints: number
-    priority: 'Low' | 'Medium' | 'High'
+    priority: IssuePriority
     assignee: string
     epic: string
   }
@@ -33,7 +34,7 @@ const updateIssue = async (
 }
 const updateIssueStatus = async (
   id: string,
-  status: 'To Do' | 'In Progress' | 'In Review' | 'Done'
+  status: IssueStatus
 ) => {
   return apiClient(`/issues/${id}`, {
     method: 'PUT',
@@ -44,10 +45,10 @@ const updateIssueStatus = async (
 const createIssue = async (data: {
   title: string
   description: string
-  status: 'To Do' | 'In Progress' | 'In Review' | 'Done'
-  type: 'Task' | 'Story' | 'Bug'
+  status: IssueStatus
+  type: IssueType
   storyPoints: number
-  priority: 'Low' | 'Medium' | 'High'
+  priority: IssuePriority
   assignee: string
   epic: string
 }) => {
@@ -62,7 +63,7 @@ const deleteIssue = async (id: string) => {
     method: 'DELETE'
   })
 }
-const signup = async (data: {Username: string, Email: string, Password: string, code:string}) => {
+const signup = async (data: {Username: string, Email: string, Password: string}) => {
 const res = await apiClient('/auth/signup', {
     method: 'POST',
 

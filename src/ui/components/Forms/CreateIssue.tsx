@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+
 import {
   Button,
   Modal,
@@ -11,6 +12,7 @@ import useMe from '../../hooks/useMe'
 
 import type { Issue } from '../../types/issue'
 import type { Sprint } from '../../types/sprint'
+import type { Project } from '../../types/common'
 
 import IssueFields, {
   type IssueStatus,
@@ -20,6 +22,7 @@ import IssueFields, {
 
 import { createIssue, updateIssue } from '../../api/issue.api'
 import { getSprints } from '../../api/sprint.api'
+import { getProjects } from '../../api/project.api'
 
 import ErrorMessage from '../errors/ErrorMeassage'
 
@@ -46,7 +49,11 @@ const IssueCard = ({
   const [priority, setPriority] = useState<Priority>('Medium')
   const [assignee, setAssignee] = useState<string | null>(null)
   const [epic, setEpic] = useState('Ticket Experience')
+
+  const [projects, setProjects] = useState<Project[]>([])
   const [sprints, setSprints] = useState<Sprint[]>([])
+
+  const [project, setProject] = useState<string | null>(null)
   const [sprint, setSprint] = useState<string | null>(null)
 
   const initialStatus = editIssue?.status ?? 'To Do'
@@ -55,20 +62,22 @@ const IssueCard = ({
 
   const editId = editIssue?._id ?? null
 
+  // ----------------------------------
+  // Load edit data
+  // ----------------------------------
 
   useEffect(() => {
     if (editIssue) {
       setTitle(editIssue.title ?? '')
       setDescription(editIssue.description ?? '')
-
       setType(editIssue.type ?? 'Task')
 
       setStoryPoints(
-        editIssue.storyPoints ?? 5
+        editIssue.storyPoints ?? 5,
       )
 
       setPriority(
-        editIssue.priority ?? 'Medium'
+        editIssue.priority ?? 'Medium',
       )
 
       if (
@@ -76,7 +85,7 @@ const IssueCard = ({
         typeof editIssue.assignee === 'object'
       ) {
         setAssignee(
-          editIssue.assignee._id ?? null
+          editIssue.assignee._id ?? null,
         )
       } else if (
         typeof editIssue.assignee === 'string'
@@ -87,16 +96,33 @@ const IssueCard = ({
       }
 
       setEpic(
-        editIssue.epic ?? 'Ticket Experience'
+        editIssue.epic ?? 'Ticket Experience',
       )
 
       if (
         editIssue.sprint &&
         typeof editIssue.sprint === 'object'
       ) {
-        setSprint(
+        const sprintId =
           editIssue.sprint._id ?? null
-        )
+
+        setSprint(sprintId)
+
+        const sprintProject =
+          editIssue.sprint.project
+
+        if (
+          sprintProject &&
+          typeof sprintProject === 'object'
+        ) {
+          setProject(
+            sprintProject._id ?? null,
+          )
+        } else if (
+          typeof sprintProject === 'string'
+        ) {
+          setProject(sprintProject)
+        }
       } else if (
         typeof editIssue.sprint === 'string'
       ) {
@@ -106,10 +132,9 @@ const IssueCard = ({
       }
 
       changeState(
-        editIssue.status ?? 'To Do'
+        editIssue.status ?? 'To Do',
       )
     } else {
-
       setTitle('')
       setDescription('')
       setType('Task')
@@ -117,34 +142,108 @@ const IssueCard = ({
       setPriority('Medium')
       setAssignee(null)
       setEpic('Ticket Experience')
+      setProject(null)
       setSprint(null)
 
       changeState('To Do')
     }
   }, [editIssue])
 
+  // ----------------------------------
+  // Load projects and sprints
+  // ----------------------------------
 
   useEffect(() => {
-    const loadSprints = async () => {
+    const loadData = async () => {
       try {
-        const response = await getSprints()
+        const [projectResponse, sprintResponse] =
+          await Promise.all([
+            getProjects(),
+            getSprints(),
+          ])
 
-        const data = Array.isArray(response)
-          ? response
-          : response?.data ?? []
+        const projectData = Array.isArray(
+          projectResponse,
+        )
+          ? projectResponse
+          : projectResponse?.data ?? []
 
-        setSprints(data)
+        const sprintData = Array.isArray(
+          sprintResponse,
+        )
+          ? sprintResponse
+          : sprintResponse?.data ?? []
+
+        setProjects(projectData)
+        setSprints(sprintData)
       } catch (error) {
         console.error(
-          'GET SPRINTS ERROR:',
-          error
+          'GET PROJECTS / SPRINTS ERROR:',
+          error,
         )
       }
     }
 
-    loadSprints()
+    loadData()
   }, [])
 
+  // ----------------------------------
+  // Filter sprints by selected project
+  // ----------------------------------
+
+  const filteredSprints = useMemo(() => {
+    if (!project) {
+      return []
+    }
+
+    return sprints.filter((sprint) => {
+      if (!sprint.project) {
+        return false
+      }
+
+      const sprintProjectId =
+        typeof sprint.project === 'object'
+          ? sprint.project._id
+          : sprint.project
+
+      return (
+        String(sprintProjectId) ===
+        String(project)
+      )
+    })
+  }, [sprints, project])
+
+  // ----------------------------------
+  // If project changes
+  // remove old sprint
+  // ----------------------------------
+
+  useEffect(() => {
+    if (!project) {
+      setSprint(null)
+      return
+    }
+
+    const sprintExists = filteredSprints.some(
+      (item) =>
+        String(item._id) ===
+        String(sprint),
+    )
+
+    if (!sprintExists) {
+      setSprint(
+        filteredSprints[0]?._id ?? null,
+      )
+    }
+  }, [
+    project,
+    filteredSprints,
+    sprint,
+  ])
+
+  // ----------------------------------
+  // Users
+  // ----------------------------------
 
   const userlist = () => {
     return [
@@ -155,7 +254,7 @@ const IssueCard = ({
 
       ...users
         .filter(
-          (user) => user.role !== 'admin'
+          (user) => user.role !== 'admin',
         )
         .map((user) => ({
           label: user.Username,
@@ -164,12 +263,14 @@ const IssueCard = ({
     ]
   }
 
+  // ----------------------------------
+  // Submit
+  // ----------------------------------
 
   const handleSubmit = async () => {
     if (!title.trim()) {
       return
     }
-
 
     const selectedAssignee =
       assignee === 'unassigned'
@@ -178,15 +279,12 @@ const IssueCard = ({
 
     const data = {
       title: title.trim(),
-
       description: description.trim(),
-
       status: status ?? 'To Do',
-
       type,
 
       storyPoints: Number.isFinite(
-        storyPoints
+        storyPoints,
       )
         ? storyPoints
         : 5,
@@ -204,44 +302,44 @@ const IssueCard = ({
       editId
         ? 'UPDATING ISSUE:'
         : 'CREATING ISSUE:',
-      data
+      data,
     )
 
     try {
       if (editId) {
-
-        const response = await updateIssue(
-          editId,
-          data
-        )
+        const response =
+          await updateIssue(
+            editId,
+            data,
+          )
 
         console.log(
           'ISSUE UPDATED:',
-          response
+          response,
         )
       } else {
-
-        const response = await createIssue(
-          data
-        )
+        const response =
+          await createIssue(data)
 
         console.log(
           'ISSUE CREATED:',
-          response
+          response,
         )
       }
 
       await onCreated()
-
       onClose()
     } catch (error) {
       console.error(
         'SAVE ISSUE ERROR:',
-        error
+        error,
       )
     }
   }
 
+  // ----------------------------------
+  // Permission
+  // ----------------------------------
 
   if (!role) {
     return null
@@ -256,6 +354,10 @@ const IssueCard = ({
       />
     )
   }
+
+  // ----------------------------------
+  // UI
+  // ----------------------------------
 
   return (
     <Modal
@@ -277,7 +379,6 @@ const IssueCard = ({
           overflowY: 'auto',
         }}
       >
-
         <div
           style={{
             display: 'flex',
@@ -315,7 +416,6 @@ const IssueCard = ({
           </Button>
         </div>
 
-
         <IssueFields
           title={title}
           onTitleChange={setTitle}
@@ -324,8 +424,12 @@ const IssueCard = ({
           type={type}
           onTypeChange={setType}
           storyPoints={storyPoints}
-          onStoryPointsChange={setStoryPoints}
-          status={status as IssueStatus | null}
+          onStoryPointsChange={
+            setStoryPoints
+          }
+          status={
+            status as IssueStatus | null
+          }
           onStatusChange={changeState}
           priority={priority}
           onPriorityChange={setPriority}
@@ -334,17 +438,18 @@ const IssueCard = ({
           assigneeOptions={userlist()}
           epic={epic}
           onEpicChange={setEpic}
+          project={project}
+          onProjectChange={setProject}
+          projects={projects}
           sprint={sprint}
           onSprintChange={setSprint}
-          sprints={sprints}
+          sprints={filteredSprints}
         />
-
 
         <div
           style={{
             display: 'flex',
-            justifyContent:
-              'flex-end',
+            justifyContent: 'flex-end',
             gap: 12,
             padding: '16px 24px',
             borderTop:

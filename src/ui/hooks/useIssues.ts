@@ -10,16 +10,26 @@ import type { Issue } from '../types/issue'
 
 const useIssue = () => {
   const [issues, setIssues] = useState<Issue[]>([])
+  const [loading, setLoading] = useState(true)
 
 const fetchIssues = async () => {
-  const data = await getIssues()
+  setLoading(true)
+  try {
+    const data = await getIssues()
 
-  console.log('fetcj' , data)
-  setIssues(data)
+    setIssues(data)
+  } finally {
+    setLoading(false)
+  }
 }
 
 useEffect(() => {
-  fetchIssues()
+  getIssues()
+    .then(setIssues)
+    .catch((error) => {
+      console.error('Unable to fetch issues:', error)
+    })
+    .finally(() => setLoading(false))
 }, [])
 
   const updateStatus = async (
@@ -46,6 +56,7 @@ useEffect(() => {
 
   return {
     issues,
+    loading,
     updateStatus,
     fetchIssues,
     remove,

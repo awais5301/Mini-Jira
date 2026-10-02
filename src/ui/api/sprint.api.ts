@@ -13,6 +13,7 @@ const createSprint = async (data: {
   name: string
   startDate: string
   enddate: string
+  project: string
 }) => {
   const res = await apiClient('/sprint', {
     method: 'POST',
@@ -28,6 +29,17 @@ const deleteSprint = async (id: string) => {
      })
 return res
 
+
+
+
+}
+const updateSprint = async (id: string, name: string) => {
+  const res = await apiClient(`/sprint/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ name }),
+  })
+
+  return res
 }
 
-export {getSprintIssues, getSprints, createSprint, deleteSprint}
+export {getSprintIssues, getSprints, createSprint, deleteSprint , updateSprint}

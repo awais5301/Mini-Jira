@@ -12,15 +12,13 @@ import {
   verifyForgotOTP,
   resetPassword,
 } from '../../api/issue.api'
+import OtpVerification from '../../components/auth/OtpVerification'
+import useOtpActions from '../../hooks/useOtpActions'
 
 const { Title, Text } = Typography
 
 interface EmailValues {
   Email: string
-}
-
-interface OTPValues {
-  code: string
 }
 
 interface PasswordValues {
@@ -34,39 +32,34 @@ const ForgotPassword = () => {
   const [step, setStep] = useState(1)
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
+  const { sendOtp, resendOtp, sending, resending, countdown } =
+    useOtpActions(forgotPassSendOtp)
 
   const handleEmail = async (values: EmailValues) => {
-    try {
-      setLoading(true)
+    const otpSent = await sendOtp(values.Email)
+    if (!otpSent) return
 
-      await forgotPassSendOtp(values.Email)
-
-      setEmail(values.Email)
-      setStep(2)
-
-      message.success('OTP sent to your email')
-    } catch (error: any) {
-      message.error(error?.message || 'Unable to send OTP')
-    } finally {
-      setLoading(false)
-    }
+    setEmail(values.Email)
+    setStep(2)
   }
 
-  const handleOTP = async (values: OTPValues) => {
+  const handleOTP = async (code: string) => {
     try {
       setLoading(true)
 
-      await verifyForgotOTP(email, values.code)
+      await verifyForgotOTP(email, code)
 
       setStep(3)
 
       message.success('OTP verified successfully')
-    } catch (error: any) {
-      message.error(error?.message || 'Invalid OTP')
+    } catch (error: unknown) {
+      message.error(error instanceof Error ? error.message : 'Invalid OTP')
     } finally {
       setLoading(false)
     }
   }
+
+  const handleResendOTP = () => resendOtp(email)
 
   const handlePassword = async (values: PasswordValues) => {
     try {
@@ -79,8 +72,10 @@ const ForgotPassword = () => {
       navigate({
         to: '/signin',
       })
-    } catch (error: any) {
-      message.error(error?.message || 'Unable to reset password')
+    } catch (error: unknown) {
+      message.error(
+        error instanceof Error ? error.message : 'Unable to reset password',
+      )
     } finally {
       setLoading(false)
     }
@@ -131,7 +126,7 @@ const ForgotPassword = () => {
                 htmlType="submit"
                 block
                 size="large"
-                loading={loading}
+                loading={loading || sending}
               >
                 Send OTP
               </Button>
@@ -141,52 +136,15 @@ const ForgotPassword = () => {
 
         {step === 2 && (
           <>
-            <Title level={2} className="text-center!">
-              Verify OTP
-            </Title>
-
-            <Text
-              type="secondary"
-              className="block text-center mb-6"
-            >
-              Enter the OTP sent to {email}
-            </Text>
-
-            <Form<OTPValues>
-              layout="vertical"
-              onFinish={handleOTP}
-            >
-              <Form.Item
-                label="OTP"
-                name="code"
-                rules={[
-                  {
-                    required: true,
-                    message: 'Please enter OTP',
-                  },
-                  {
-                    len: 6,
-                    message: 'OTP must be 6 digits',
-                  },
-                ]}
-              >
-                <Input
-                  size="large"
-                  maxLength={6}
-                  placeholder="Enter 6 digit OTP"
-                />
-              </Form.Item>
-
-              <Button
-                type="primary"
-                htmlType="submit"
-                block
-                size="large"
-                loading={loading}
-              >
-                Verify OTP
-              </Button>
-            </Form>
+            <OtpVerification
+              email={email}
+              title="Verify OTP"
+              loading={loading}
+              resendLoading={resending}
+              resendCountdown={countdown}
+              onVerify={handleOTP}
+              onResend={handleResendOTP}
+            />
           </>
         )}
 

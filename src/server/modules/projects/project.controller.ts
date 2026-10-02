@@ -1,6 +1,9 @@
 import type { Request, Response } from 'express'
 import Project from './projects.model.js'
 import mongoose from 'mongoose'
+import Sprint from '../sprints/sprint.models.js'
+import Issue from '../issues/issue.model.js'
+import Comment from '../comments/comments.model.js'
 
 const create = async (req: Request, res: Response) => {
     try {
@@ -59,4 +62,49 @@ const getProjects = async (req: Request, res: Response) => {
     }
 }
 
-export { create, getProjects }
+const deleteProject = async (req: Request, res: Response) => {
+    try {
+        if (req.user?.role !== 'admin') {
+            return res.status(403).json({
+                message: 'Only administrators can delete projects',
+            })
+        }
+
+        const id = req.params.id
+        if (typeof id !== 'string' || !mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: 'Invalid project id' })
+        }
+
+        const project = await Project.findById(id)
+        if (!project) {
+            return res.status(404).json({ message: 'Project not found' })
+        }
+
+        const projectSprints = await Sprint.find({ project: project._id }).select('_id')
+        const sprintIds = projectSprints.map((sprint) => sprint._id)
+        const projectIssues = await Issue.collection
+            .find({ sprint: { $in: sprintIds } })
+            .project<{ _id: mongoose.Types.ObjectId }>({ _id: 1 })
+            .toArray()
+        const issueIds = projectIssues.map((issue) => issue._id)
+
+        if (issueIds.length) {
+            await Comment.deleteMany({ issue: { $in: issueIds } })
+            await Issue.collection.deleteMany({ _id: { $in: issueIds } })
+        }
+        if (sprintIds.length) {
+            await Sprint.deleteMany({ _id: { $in: sprintIds } })
+        }
+
+        await Project.findByIdAndDelete(project._id)
+
+        return res.status(200).json({
+            message: 'Project, sprints, issues, and comments deleted successfully',
+        })
+    } catch (error) {
+        console.error('Unable to delete project:', error)
+        return res.status(500).json({ message: 'Unable to delete project' })
+    }
+}
+
+export { create, getProjects, deleteProject }

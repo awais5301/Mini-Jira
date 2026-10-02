@@ -1,22 +1,21 @@
+
 import Colomns from './Colomns'
 import type { Issue } from '../../types/issue'
-import type { Sprint } from '../../types/sprint'
+import type { IssueStatus } from '../../types/common'
 import { useEffect, useState } from 'react'
-import { Button, Empty } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import InfiniteScroll from 'react-infinite-scroll-component'
+import { Empty } from 'antd'
 import IssueCard from '../../components/Forms/CreateIssue'
-import CreateSprint from '../../components/Forms/CreateSprint'
-import { getSprints } from '../../api/sprint.api'
-import useMe from '../../hooks/useMe'
-import { filterIssues } from '../../functions/issueFilters.function'
+import { filterIssues } from '../../utils/issueFilters'
+import { ISSUE_STATUSES } from '../../utils/issueStatus'
 
-type Status = 'To Do' | 'In Progress' | 'In Review' | 'Done'
+const ISSUE_BATCH_SIZE = 10
 
 interface HomeProps {
   issues: Issue[]
   updateStatus: (
     id: string,
-    status: Issue['status']
+    status: Issue['status'],
   ) => Promise<void>
   remove: (id: string) => Promise<void>
   fetchIssue: () => Promise<void>
@@ -26,6 +25,7 @@ interface HomeProps {
     type: string
     sprint: string
   }
+  hasSprints: boolean
 }
 
 const Home = ({
@@ -34,36 +34,29 @@ const Home = ({
   remove,
   fetchIssue,
   filters,
+  hasSprints,
 }: HomeProps) => {
   const [open, setOpen] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
-  const [sprints, setSprints] = useState<Sprint[]>([])
-  const [showCreateSprint, setShowCreateSprint] = useState(false)
-
-  const { role } = useMe()
-
-  const loadSprints = async () => {
-    try {
-      const data = await getSprints()
-      setSprints(data)
-    } catch (error) {
-      console.error('GET SPRINTS ERROR:', error)
-    }
-  }
+  const [visibleCount, setVisibleCount] = useState(ISSUE_BATCH_SIZE)
 
   useEffect(() => {
-    loadSprints()
-  }, [])
+    setVisibleCount(ISSUE_BATCH_SIZE)
+  }, [filters.epic, filters.priority, filters.type, filters.sprint])
 
   const filteredIssues = filterIssues(issues, filters)
 
+  const loadMoreIssues = () => {
+    setVisibleCount((prev) => prev + ISSUE_BATCH_SIZE)
+  }
+
   const selectedIssue = issues.find(
-    (issue) => issue._id === editId
+    (issue) => issue._id === editId,
   )
 
   const handleDrop = async (
     cardId: string,
-    newStatus: Status
+    newStatus: IssueStatus,
   ) => {
     await updateStatus(cardId, newStatus)
   }
@@ -73,87 +66,49 @@ const Home = ({
     setOpen(true)
   }
 
-  if (sprints.length === 0) {
+  if (!hasSprints) {
     return (
-      <>
-        <div
-          style={{
-            minHeight: 500,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Empty
-            description={
-              role === 'admin'
-                ? 'No sprint available'
-                : 'No sprint assigned to you'
-            }
-          >
-            {role === 'admin' && (
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                onClick={() => setShowCreateSprint(true)}
-              >
-                Create Sprint
-              </Button>
-            )}
-          </Empty>
-        </div>
-
-        <CreateSprint
-          open={showCreateSprint}
-          onClose={() => setShowCreateSprint(false)}
-          onCreated={async (newSprint) => {
-            setSprints([newSprint])
-            setShowCreateSprint(false)
-          }}
-        />
-      </>
+      <div
+        style={{
+          minHeight: 500,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Empty description="No sprint available for the selected project" />
+      </div>
     )
   }
 
   return (
     <>
-      <div className="grid grid-cols-4 gap-6 p-6">
-        <Colomns
-          head="To Do"
-          status="To Do"
-          cards={filteredIssues}
-          onDrop={handleDrop}
-          remove={remove}
-          onEdit={handleEdit}
-        />
-
-        <Colomns
-          head="In Progress"
-          status="In Progress"
-          cards={filteredIssues}
-          onDrop={handleDrop}
-          remove={remove}
-          onEdit={handleEdit}
-        />
-
-        <Colomns
-          head="In Review"
-          status="In Review"
-          cards={filteredIssues}
-          onDrop={handleDrop}
-          remove={remove}
-          onEdit={handleEdit}
-        />
-
-        <Colomns
-          head="Done"
-          status="Done"
-          cards={filteredIssues}
-          onDrop={handleDrop}
-          remove={remove}
-          onEdit={handleEdit}
-        />
-      </div>
+      <InfiniteScroll
+        dataLength={Math.min(visibleCount, filteredIssues.length)}
+        next={loadMoreIssues}
+        hasMore={visibleCount < filteredIssues.length}
+        scrollThreshold="200px"
+        loader={
+          <div className="py-4 text-center text-sm text-gray-500">
+            Loading more issues...
+          </div>
+        }
+      >
+        <div className="grid grid-cols-4 gap-6 p-6">
+          {ISSUE_STATUSES.map((status) => (
+            <Colomns
+              key={status}
+              head={status}
+              status={status}
+              cards={filteredIssues}
+              visibleCount={visibleCount}
+              onDrop={handleDrop}
+              remove={remove}
+              onEdit={handleEdit}
+            />
+          ))}
+        </div>
+      </InfiniteScroll>
 
       {open && (
         <IssueCard

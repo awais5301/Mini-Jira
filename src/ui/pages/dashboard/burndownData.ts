@@ -1,4 +1,4 @@
-import { filterIssuesBySprint } from '../../functions/projectsprint.function'
+import { filterIssuesBySprint } from '../../utils/projectSprint'
 import type { Issue, Sprint } from '../../types/common'
 
 const DAY_IN_MS = 1000 * 60 * 60 * 24

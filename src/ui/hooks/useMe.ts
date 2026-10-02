@@ -1,6 +1,7 @@
 import { useAuth } from '../context/AuthContext'
 
 import defaultAvatar from '../assets/default-avatar.avif'
+import { avatarWithFallback } from '../utils/avatar'
 
 const useMe = () => {
   const {
@@ -11,11 +12,7 @@ const useMe = () => {
     setUserdata,
   } = useAuth()
 
-  const avatar =
-    userdata?.Avatar &&
-    userdata.Avatar.trim() !== ''
-      ? userdata.Avatar
-      : defaultAvatar
+  const avatar = avatarWithFallback(userdata?.Avatar, defaultAvatar)
 
   const username = userdata?.Username
   const Email = userdata?.Email

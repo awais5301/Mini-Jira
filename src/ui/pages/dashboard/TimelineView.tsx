@@ -14,7 +14,7 @@ import {
   ReloadOutlined,
 } from '@ant-design/icons'
 
-import ProjectSprintFilters from '../../components/filtters/fillter'
+import ProjectSprintFilters from '../../components/filters/ProjectSprintFilters'
 import type { Issue, Project, Sprint } from '../../types/common'
 
 const { Title, Text } = Typography

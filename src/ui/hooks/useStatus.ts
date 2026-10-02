@@ -1,11 +1,10 @@
 import { useState } from 'react'
+import type { IssueStatus } from '../types/common'
 
-type Status = 'To Do' | 'In Progress' | 'In Review' | 'Done'
+const useStatus = (val: IssueStatus | null = null) => {
+  const [status, setStatus] = useState<IssueStatus | null>(val)
 
-const useStatus = (val: Status | null = null) => {
-  const [status, setStatus] = useState<Status | null>(val)
-
-  const changeState = (id: Status) => {
+  const changeState = (id: IssueStatus) => {
     setStatus(id)
     console.log(status)
   }

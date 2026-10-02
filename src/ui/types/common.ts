@@ -13,20 +13,20 @@ export interface Sprint {
   project?: string | Project | null
 }
 
+export type IssueStatus = 'To Do' | 'In Progress' | 'In Review' | 'Done'
+export type IssueType = 'Task' | 'Story' | 'Bug'
+export type IssuePriority = 'Low' | 'Medium' | 'High'
+
 export interface Issue {
   _id: string
   key?: string
   title: string
   description?: string
 
-  status:
-    | 'To Do'
-    | 'In Progress'
-    | 'In Review'
-    | 'Done'
+  status: IssueStatus
 
-  priority?: string
-  type?: string
+  priority?: IssuePriority
+  type?: IssueType
   epic?: string
 
   startDate?: string

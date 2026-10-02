@@ -218,4 +218,39 @@ const deleteSprint = async (req: Request, res: Response) => {
     })
   }
 }
-export { getSprints, getSprintById, createSprint, getSprintIssues, deleteSprint };
+
+
+const updateSprint = async (req: Request, res: Response) => {
+  try {
+    const id = req.params.id
+    const { name } = req.body
+
+    const updatedSprint = await sprint.findByIdAndUpdate(
+      id,
+      { name },
+      {
+        new: true,
+        runValidators: true,
+      }
+    ).populate('createdBy', 'Username Email role Avatar')
+
+    if (!updatedSprint) {
+      return res.status(404).json({
+        message: 'Sprint not found',
+      })
+    }
+
+    return res.status(200).json({
+      message: 'Edited',
+      sprint: updatedSprint,
+    })
+  } catch (error) {
+    console.error(error)
+
+    return res.status(500).json({
+      message: 'Unable to edit sprint',
+    })
+  }
+}
+
+export { getSprints, getSprintById, createSprint, getSprintIssues, deleteSprint, updateSprint };

@@ -11,6 +11,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { signin, sendOTP, verifyOTP } from '../../api/issue.api'
 import { useAuth } from '../../context/AuthContext'
 import { user } from '../../api/user.api'
+import OtpVerification from '../../components/auth/OtpVerification'
+import useOtpActions from '../../hooks/useOtpActions'
 
 const { Text, Title } = Typography
 
@@ -24,9 +26,10 @@ const Signin = () => {
   const { setUserdata } = useAuth()
 
   const [otpMode, setOtpMode] = useState(false)
-  const [otp, setOtp] = useState('')
   const [verifyEmail, setVerifyEmail] = useState('')
   const [loading, setLoading] = useState(false)
+  const { sendOtp, resendOtp, sending, resending, countdown } =
+    useOtpActions(sendOTP)
 
   const handleSubmit = async (values: SigninValues) => {
     try {
@@ -56,31 +59,11 @@ const Signin = () => {
         }
 
         if (error.message === 'Please verify your email first') {
-          try {
-            setLoading(true)
-
+          const otpSent = await sendOtp(values.Email)
+          if (otpSent) {
             setVerifyEmail(values.Email)
-            setOtp('')
-
-            await sendOTP(values.Email)
-
             setOtpMode(true)
-
-            message.warning(
-              'Your email is not verified. OTP has been sent to your email.'
-            )
-          } catch (otpError) {
-            console.error(otpError)
-
-            if (otpError instanceof Error) {
-              message.error(otpError.message)
-            } else {
-              message.error('Unable to send OTP')
-            }
-          } finally {
-            setLoading(false)
           }
-
           return
         }
 
@@ -93,26 +76,15 @@ const Signin = () => {
     }
   }
 
-  const handleVerifyOTP = async () => {
-    if (!otp.trim()) {
-      message.error('Please enter OTP')
-      return
-    }
-
-    if (otp.length !== 6) {
-      message.error('OTP must be 6 digits')
-      return
-    }
-
+  const handleVerifyOTP = async (code: string) => {
     try {
       setLoading(true)
 
-      await verifyOTP(verifyEmail, otp)
+      await verifyOTP(verifyEmail, code)
 
       message.success('Email verified successfully')
 
       setOtpMode(false)
-      setOtp('')
       setVerifyEmail('')
 
       message.info(
@@ -125,33 +97,6 @@ const Signin = () => {
         message.error(error.message)
       } else {
         message.error('Invalid OTP')
-      }
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleResendOTP = async () => {
-    if (!verifyEmail) {
-      message.error('Email not found')
-      return
-    }
-
-    try {
-      setLoading(true)
-
-      await sendOTP(verifyEmail)
-
-      setOtp('')
-
-      message.success('OTP sent again')
-    } catch (error) {
-      console.error(error)
-
-      if (error instanceof Error) {
-        message.error(error.message)
-      } else {
-        message.error('Unable to send OTP')
       }
     } finally {
       setLoading(false)
@@ -237,7 +182,7 @@ const Signin = () => {
               htmlType="submit"
               block
               size="large"
-              loading={loading}
+              loading={loading || sending}
             >
               Sign In
             </Button>
@@ -257,49 +202,17 @@ const Signin = () => {
             </div>
           </Form>
         ) : (
-          <div>
-            <Text type="secondary">
-              We sent a 6 digit verification code to:
-            </Text>
-
-            <Text strong className="block mt-1">
-              {verifyEmail}
-            </Text>
-
-            <Input
-              value={otp}
-              onChange={(e) =>
-                setOtp(e.target.value.replace(/\D/g, ''))
-              }
-              placeholder="Enter 6 digit OTP"
-              maxLength={6}
-              className="mt-4"
-              size="large"
-              autoFocus
-              disabled={loading}
-            />
-
-            <Button
-              type="primary"
-              block
-              size="large"
-              className="mt-4"
-              loading={loading}
-              onClick={handleVerifyOTP}
-            >
-              Verify Email
-            </Button>
-
-            <Button
-              type="link"
-              block
-              className="mt-2"
-              loading={loading}
-              onClick={handleResendOTP}
-            >
-              Resend OTP
-            </Button>
-          </div>
+          <OtpVerification
+            email={verifyEmail}
+            title="Verify your email to continue"
+            description={`We sent a 6 digit verification code to ${verifyEmail}`}
+            submitLabel="Verify Email"
+            loading={loading}
+            resendLoading={resending}
+            resendCountdown={countdown}
+            onVerify={handleVerifyOTP}
+            onResend={() => resendOtp(verifyEmail)}
+          />
         )}
       </div>
     </Modal>

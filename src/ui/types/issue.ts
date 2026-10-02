@@ -1,12 +1,14 @@
+import type { IssuePriority, IssueStatus, IssueType } from './common'
+
 export interface Issue {
   _id: string
   key: string
   title: string
   description: string
-  status: 'To Do' | 'In Progress' | 'In Review' | 'Done'
-  type: 'Task' | 'Story' | 'Bug'
+  status: IssueStatus
+  type: IssueType
   storyPoints: number
-  priority: 'Low' | 'Medium' | 'High'
+  priority: IssuePriority
 
   assignee:
     | string

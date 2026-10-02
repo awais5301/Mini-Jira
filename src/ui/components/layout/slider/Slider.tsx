@@ -51,18 +51,15 @@ const Slider = () => {
         d="M16 11C18.2091 11 20 9.20914 20 7C20 4.79086 18.2091 3 16 3C13.7909 3 12 4.79086 12 7C12 9.20914 13.7909 11 16 11Z"
         fill="currentColor"
       />
-
       <path
         d="M8 11C10.2091 11 12 9.20914 12 7C12 4.79086 10.2091 3 8 3C5.79086 3 4 4.79086 4 7C4 9.20914 5.79086 11 8 11Z"
         fill="currentColor"
         opacity="0.65"
       />
-
       <path
         d="M16 13C12.6863 13 10 15.6863 10 19V21H22V19C22 15.6863 19.3137 13 16 13Z"
         fill="currentColor"
       />
-
       <path
         d="M8 13C4.6863 13 2 15.6863 2 19V21H9V19C9 16.8 10 14.85 11.62 13.5C10.57 13.18 9.32 13 8 13Z"
         fill="currentColor"
@@ -82,18 +79,15 @@ const Slider = () => {
         d="M4 13H10V20H4V13Z"
         fill="currentColor"
       />
-
       <path
         d="M14 4H20V20H14V4Z"
         fill="currentColor"
       />
-
       <path
         d="M4 4H10V9H4V4Z"
         fill="currentColor"
         opacity="0.6"
       />
-
       <path
         d="M14 11H20V13H14V11Z"
         fill="currentColor"
@@ -127,21 +121,21 @@ const Slider = () => {
         w-1/6
         min-w-[220px]
         flex-col
-        justify-between
         overflow-hidden
         border-r
         border-white/[0.07]
         bg-[#17181c]
       "
     >
-      {/* ================================= */}
-      {/* TOP */}
-      {/* ================================= */}
+      {/* =================================
+          TOP
+      ================================= */}
 
       <div className="flex min-h-0 flex-1 flex-col">
-        {/* ================================= */}
-        {/* LOGO */}
-        {/* ================================= */}
+
+        {/* =================================
+            LOGO
+        ================================= */}
 
         <div
           className="
@@ -157,107 +151,70 @@ const Slider = () => {
           <Logo />
         </div>
 
-        {/* ================================= */}
-        {/* NAVIGATION */}
-        {/* ================================= */}
+        {/* =================================
+            NAVIGATION
+        ================================= */}
 
         <nav
           className="
+            flex
             flex-1
-            overflow-y-auto
+            flex-col
             px-3
             py-5
           "
         >
-          {/* -------------------------------- */}
-          {/* MAIN */}
-          {/* -------------------------------- */}
+          {/* Board - Always Top */}
 
           <div>
-            <div
-              className="
-                px-3
-                pb-2
-                text-[10px]
-                font-semibold
-                uppercase
-                tracking-[0.14em]
-                text-white/30
-              "
-            >
-              Workspace
-            </div>
-
-            <Section classname="w-full" />
-
-            <div className="mt-2">
-              <TAB
-                active={isBoardActive}
-                onclick={() =>
-                  navigate({
-                    to: '/',
-                  })
-                }
-                svg={boardIcon}
-                Text="Board"
-                classname="w-full"
-              />
-            </div>
+            <TAB
+              active={isBoardActive}
+              onclick={() =>
+                navigate({
+                  to: '/',
+                })
+              }
+              svg={boardIcon}
+              Text="Board"
+              classname="w-full"
+            />
           </div>
 
-          {/* -------------------------------- */}
-          {/* ADMIN */}
-          {/* -------------------------------- */}
+          {/* Admin Items - Bottom */}
 
           {role === 'admin' && (
-            <div className="mt-7">
-              <div
-                className="
-                  mb-2
-                  px-3
-                  text-[10px]
-                  font-semibold
-                  uppercase
-                  tracking-[0.14em]
-                  text-white/30
-                "
-              >
-                Administration
-              </div>
+            <div className="">
+              <TAB
+                active={isDashboardActive}
+                onclick={() =>
+                  navigate({
+                    to: '/dashboard',
+                  })
+                }
+                svg={dashboardIcon}
+                Text="Dashboard"
+                classname="w-full"
+              />
 
-              <div className="space-y-1">
-                <TAB
-                  active={isDashboardActive}
-                  onclick={() =>
-                    navigate({
-                      to: '/dashboard',
-                    })
-                  }
-                  svg={dashboardIcon}
-                  Text="Dashboard"
-                  classname="w-full"
-                />
-
-                <TAB
-                  active={isUsersActive}
-                  onclick={() =>
-                    navigate({
-                      to: '/users',
-                    })
-                  }
-                  svg={usersIcon}
-                  Text="User Management"
-                  classname="w-full"
-                />
-              </div>
+              {/* <TAB
+                active={isUsersActive}
+                onclick={() =>
+                  navigate({
+                    to: '/users',
+                  })
+                }
+                svg={usersIcon}
+                Text="User Management"
+                classname="w-full"
+              /> */}
             </div>
           )}
         </nav>
       </div>
 
-      {/* ================================= */}
-      {/* BOTTOM */}
-      {/* ================================= */}
+      {/* =================================
+          BOTTOM
+      ================================= */}
 
       <div
         className="

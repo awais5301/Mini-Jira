@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Button, Form, Input, message, Modal, Typography } from 'antd'
 import { useNavigate } from '@tanstack/react-router'
 import { signup, sendOTP, verifyOTP } from '../../api/issue.api'
 import { createUser } from '../../api/admin.api'
+import OtpVerification from '../../components/auth/OtpVerification'
+import useOtpActions from '../../hooks/useOtpActions'
 
 const { Text, Title } = Typography
 
@@ -27,33 +29,8 @@ const Signup = ({
   const [otpStep, setOtpStep] = useState(false)
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
-  const [resendLoading, setResendLoading] = useState(false)
-const [countdown, setCountdown] = useState(60)
-
-useEffect(() => {
-  if (!otpStep || countdown === 0) return
-
-  const timer = setInterval(() => {
-    setCountdown((prev) => prev - 1)
-  }, 1000)
-
-  return () => clearInterval(timer)
-}, [otpStep, countdown])
-
-
-const handleResendOTP = async () => {
-  try {
-    setResendLoading(true)
-
-    await sendOTP(email)
-
-    setCountdown(60)
-  } catch (error) {
-    console.error(error)
-  } finally {
-    setResendLoading(false)
-  }
-}
+  const { sendOtp, resendOtp, sending, resending, countdown } =
+    useOtpActions(sendOTP)
 
 
  const handleSubmit = async (values: SignupValues) => {
@@ -77,7 +54,8 @@ const handleResendOTP = async () => {
       Password: values.Password || '',
     })
 
-    await sendOTP(values.Email)
+    const otpSent = await sendOtp(values.Email)
+    if (!otpSent) return
 
     setEmail(values.Email)
     setOtpStep(true)
@@ -88,19 +66,17 @@ const handleResendOTP = async () => {
   }
 }
 
-const handleVerifyOTP = async (values: { code: string }) => {
+const handleVerifyOTP = async (code: string) => {
   try {
     setLoading(true)
 
-    await verifyOTP(email, values.code)
+    await verifyOTP(email, code)
 
     navigate({
       to: '/signin',
     })
-  } catch (error: string) {
-    message.error(
-error?.messsage || 'Invalid OTP'
-    );
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : 'Invalid OTP')
 
   } finally {
     setLoading(false)
@@ -192,7 +168,7 @@ error?.messsage || 'Invalid OTP'
                 htmlType="submit"
                 block
                 size="large"
-                loading={loading}
+                loading={loading || sending}
               >
                 {mode === 'admin' ? 'Create User' : 'Sign Up'}
               </Button>
@@ -216,62 +192,16 @@ error?.messsage || 'Invalid OTP'
           </>
         ) : (
           <>
-            <Title level={2} className="text-center!">
-              Verify Your Email
-            </Title>
-
-            <Text
-              type="secondary"
-              className="block text-center mb-6"
-            >
-              Enter the OTP sent to {email}
-            </Text>
-<Button
-  type="link"
-  block
-  onClick={handleResendOTP}
-  disabled={countdown > 0 || resendLoading}
-  loading={resendLoading}
->
-  {countdown > 0
-    ? `Resend OTP in ${countdown}s`
-    : 'Resend OTP'}
-</Button>
-
-            <Form
-              layout="vertical"
-              onFinish={handleVerifyOTP}
-            >
-              <Form.Item
-                label="Verification Code"
-                name="code"
-                rules={[
-                  {
-                    required: true,
-                    message: 'Please enter OTP',
-                  },
-                  {
-                    len: 6,
-                    message: 'OTP must be 6 digits',
-                  },
-                ]}
-              >
-                <Input
-                  placeholder="Enter 6 digit OTP"
-                  maxLength={6}
-                />
-              </Form.Item>
-
-              <Button
-                type="primary"
-                htmlType="submit"
-                block
-                size="large"
-                loading={loading}
-              >
-                Verify Email
-              </Button>
-            </Form>
+            <OtpVerification
+              email={email}
+              title="Verify Your Email"
+              submitLabel="Verify Email"
+              loading={loading}
+              resendLoading={resending}
+              resendCountdown={countdown}
+              onVerify={handleVerifyOTP}
+              onResend={() => resendOtp(email)}
+            />
           </>
         )}
       </div>

@@ -9,12 +9,8 @@ import ReactApexChart from 'react-apexcharts'
 
 import type { ApexOptions } from 'apexcharts'
 
-import {
-  ISSUE_STATUSES,
-  getIssuesByStatus,
-} from '../../functions/dashboard.function'
-
-import type { Issue } from '../../functions/dashboard.function'
+import { ISSUE_STATUSES, getIssuesByStatus } from '../../utils/issueStatus'
+import type { Issue } from '../../types/common'
 
 import './style.css'
 

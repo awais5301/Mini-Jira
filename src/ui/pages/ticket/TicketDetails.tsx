@@ -31,6 +31,7 @@ import {
 } from '../../api/comments.api'
 
 import defaultAvatar from '../../assets/default-avatar.avif'
+import { avatarWithFallback } from '../../utils/avatar'
 import CommentsSection from './CommentsSection'
 import IssueDetailsCard from './IssueDetailsCard'
 
@@ -70,19 +71,12 @@ const TicketDetails = () => {
 
   const [form] = Form.useForm()
 
-  // ======================================================
-  // EDIT
-  // ======================================================
 
   const editbutton = (
     issueId: string,
   ) => {
     setEdit(issueId)
   }
-
-  // ======================================================
-  // TIME AGO
-  // ======================================================
 
   const getTimeAgo = (
     date: string,
@@ -130,10 +124,6 @@ const TicketDetails = () => {
     return `${days} days ago`
   }
 
-  // ======================================================
-  // FETCH ISSUE
-  // ======================================================
-
   useEffect(() => {
     const fetchIssue = async () => {
       try {
@@ -149,9 +139,6 @@ const TicketDetails = () => {
     fetchIssue()
   }, [id])
 
-  // ======================================================
-  // FETCH COMMENTS
-  // ======================================================
 
   const fetchComment = async (
     issueId: string,
@@ -172,9 +159,6 @@ const TicketDetails = () => {
     fetchComment(id)
   }, [id])
 
-  // ======================================================
-  // ADD COMMENT
-  // ======================================================
 
   const handlecommet = async (
     values: {
@@ -195,27 +179,15 @@ const TicketDetails = () => {
     }
   }
 
-  // ======================================================
-  // AVATARS
-  // ======================================================
 
-  const assigneeAvatar =
-    typeof issue?.assignee ===
-      'object' &&
-    issue.assignee?.Avatar
-      ? issue.assignee.Avatar
-      : defaultAvatar
-
-  const createdByAvatar =
-    typeof issue?.createdBy ===
-      'object' &&
-    issue.createdBy?.Avatar
-      ? issue.createdBy.Avatar
-      : defaultAvatar
-
-  // ======================================================
-  // USERNAMES
-  // ======================================================
+  const assigneeAvatar = avatarWithFallback(
+    typeof issue?.assignee === 'object' ? issue.assignee?.Avatar : undefined,
+    defaultAvatar,
+  )
+  const createdByAvatar = avatarWithFallback(
+    typeof issue?.createdBy === 'object' ? issue.createdBy?.Avatar : undefined,
+    defaultAvatar,
+  )
 
   const assigneeName =
     typeof issue?.assignee ===
@@ -239,16 +211,10 @@ const TicketDetails = () => {
           issue?.createdBy ?? '',
         )
 
-  // ======================================================
-  // UI
-  // ======================================================
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-300 px-4 py-6 sm:px-6 lg:px-8">
 
-      {/* ==================================================
-          TOP BAR
-      ================================================== */}
 
       <div className="mb-5 flex items-center justify-between">
 
@@ -261,14 +227,14 @@ const TicketDetails = () => {
             })
           }
           className="
-            !flex
-            !items-center
-            !gap-1
-            !px-2
-            !text-sm
-            !text-gray-500
-            hover:!bg-gray-100
-            hover:!text-gray-800
+            flex!
+            items-center!
+            gap-1!
+            px-2!
+            text-sm!
+            text-gray-500!
+            hover:bg-gray-100!
+            hover:text-gray-800!
           "
         >
           Back to Board
@@ -278,13 +244,13 @@ const TicketDetails = () => {
           <Tag
             color="blue"
             className="
-              !mr-0
-              !rounded-md
-              !border-0
-              !px-2.5
-              !py-1
-              !text-xs
-              !font-semibold
+              mr-0!
+              rounded-md!
+              border-0!
+              px-2.5!
+              py-1!
+              text-xs!
+              font-semibold!
             "
           >
             {issue.key}
@@ -292,9 +258,6 @@ const TicketDetails = () => {
         )}
       </div>
 
-      {/* ==================================================
-          MAIN ISSUE CARD
-      ================================================== */}
 
       <Card
         bordered={false}
@@ -313,7 +276,6 @@ const TicketDetails = () => {
         }}
       >
 
-        {/* ISSUE HEADER */}
 
         <div className="px-5 py-5 sm:px-7 sm:py-6">
 
@@ -338,7 +300,7 @@ const TicketDetails = () => {
 
                 <Text
                   type="secondary"
-                  className="!text-xs !font-semibold"
+                  className="text-xs! font-semibold!"
                 >
                   {issue?.key}
                 </Text>
@@ -348,11 +310,11 @@ const TicketDetails = () => {
               <Title
                 level={2}
                 className="
-                  !mb-0
-                  !text-xl
-                  !font-semibold
-                  !text-gray-800
-                  sm:!text-2xl
+                  mb-0!
+                  text-xl!
+                  font-semibold!
+                  text-gray-800!
+                  sm:text-2xl!
                 "
               >
                 {issue?.title}
@@ -382,7 +344,7 @@ const TicketDetails = () => {
 
           <Divider className="!my-5" />
 
-          {/* DESCRIPTION */}
+
 
           <div>
 
@@ -442,9 +404,7 @@ const TicketDetails = () => {
         onSubmit={handlecommet}
       />
 
-      {/* ==================================================
-          EDIT ISSUE MODAL
-      ================================================== */}
+
 
       {edit && issue && (
         <IssueCard

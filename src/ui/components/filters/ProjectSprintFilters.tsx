@@ -5,83 +5,74 @@ import {
   Select,
   Typography,
 } from 'antd'
-import { FilterOutlined } from '@ant-design/icons'
+import {
+  CalendarOutlined,
+  FilterOutlined,
+  FlagOutlined,
+  ProjectOutlined,
+  SearchOutlined,
+} from '@ant-design/icons'
 import type { Dayjs } from 'dayjs'
 
-import type {
-  Project,
-  Sprint,
-} from '../../types/common'
+import type { Project, Sprint } from '../../types/common'
 
 const { Text } = Typography
 
 interface ProjectSprintFiltersProps {
   projects: Project[]
   sprints: Sprint[]
-
   selectedProject: string
   selectedSprint: string
-
   onProjectChange: (projectId: string) => void
   onSprintChange: (sprintId: string) => void
-
   loading?: boolean
-
   projectWidth?: number
   sprintWidth?: number
-
   showLabels?: boolean
   showSearch?: boolean
-
   projectPlaceholder?: string
   sprintPlaceholder?: string
-
   includeAllProjects?: boolean
   includeAllSprints?: boolean
-
   autoSelectProject?: boolean
   autoSelectSprint?: boolean
-
   showDateRange?: boolean
   dateRange?: [Dayjs, Dayjs] | null
-  onDateRangeChange?: (
-    dates: [Dayjs, Dayjs] | null,
-  ) => void
-
+  onDateRangeChange?: (dates: [Dayjs, Dayjs] | null) => void
   dateRangeWidth?: number
+}
+
+const labelStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+  marginBottom: 6,
+  fontSize: 11,
+  fontWeight: 600,
+  letterSpacing: 0,
 }
 
 const ProjectSprintFilters = ({
   projects,
   sprints,
-
   selectedProject,
   selectedSprint,
-
   onProjectChange,
   onSprintChange,
-
   loading = false,
-
   projectWidth = 230,
   sprintWidth = 230,
-
   showLabels = true,
-  showSearch = false,
-
-  projectPlaceholder = 'Select Project',
-  sprintPlaceholder = 'Select Sprint',
-
+  showSearch = true,
+  projectPlaceholder = 'Search projects',
+  sprintPlaceholder = 'Search sprints',
   includeAllProjects = false,
   includeAllSprints = false,
-
   autoSelectProject = true,
   autoSelectSprint = true,
-
   showDateRange = false,
   dateRange = null,
   onDateRangeChange,
-
   dateRangeWidth = 270,
 }: ProjectSprintFiltersProps) => {
   const projectOptions = useMemo(() => {
@@ -89,18 +80,9 @@ const ProjectSprintFilters = ({
       value: String(project._id),
       label: project.Tittle,
     }))
-
-    if (includeAllProjects) {
-      return [
-        {
-          value: 'all',
-          label: 'All Projects',
-        },
-        ...options,
-      ]
-    }
-
-    return options
+    return includeAllProjects
+      ? [{ value: 'all', label: 'All Projects' }, ...options]
+      : options
   }, [projects, includeAllProjects])
 
   const sprintOptions = useMemo(() => {
@@ -108,68 +90,33 @@ const ProjectSprintFilters = ({
       value: String(sprint._id),
       label: sprint.name,
     }))
-
-    if (includeAllSprints) {
-      return [
-        {
-          value: 'all',
-          label: 'All Sprints',
-        },
-        ...options,
-      ]
-    }
-
-    return options
+    return includeAllSprints
+      ? [{ value: 'all', label: 'All Sprints' }, ...options]
+      : options
   }, [sprints, includeAllSprints])
 
   useEffect(() => {
     if (!autoSelectProject) return
-
-    if (!projectOptions.length) {
-      if (selectedProject) {
-        onProjectChange('')
-      }
-      return
-    }
-
     const exists = projectOptions.some(
-      (project) =>
-        project.value === String(selectedProject),
+      (project) => project.value === String(selectedProject),
     )
-
-    if (!selectedProject || !exists) {
+    if (!projectOptions.length && selectedProject) onProjectChange('')
+    else if (projectOptions.length && (!selectedProject || !exists)) {
       onProjectChange(projectOptions[0].value)
     }
-  }, [
-    projectOptions,
-    selectedProject,
-    autoSelectProject,
-    onProjectChange,
-  ])
+  }, [projectOptions, selectedProject, autoSelectProject, onProjectChange])
 
   useEffect(() => {
     if (!autoSelectSprint) return
-
-    if (!sprintOptions.length) {
-      if (selectedSprint) {
-        onSprintChange('')
-      }
-      return
-    }
-
-    if (
-      includeAllSprints &&
-      selectedSprint === 'all'
-    ) {
-      return
-    }
-
     const exists = sprintOptions.some(
-      (sprint) =>
-        sprint.value === String(selectedSprint),
+      (sprint) => sprint.value === String(selectedSprint),
     )
-
-    if (!selectedSprint || !exists) {
+    if (!sprintOptions.length && selectedSprint) onSprintChange('')
+    else if (
+      sprintOptions.length &&
+      !(includeAllSprints && selectedSprint === 'all') &&
+      (!selectedSprint || !exists)
+    ) {
       onSprintChange(sprintOptions[0].value)
     }
   }, [
@@ -180,38 +127,40 @@ const ProjectSprintFilters = ({
     onSprintChange,
   ])
 
+  const fieldStyle = (width: number) => ({ width, minWidth: 190 })
+  const selectStyle = (width: number) => ({
+    width,
+    height: 40,
+    borderRadius: 8,
+  })
+
   return (
     <Flex
       align="end"
-      gap={12}
+      gap={10}
       wrap="wrap"
+      style={showLabels ? {
+        padding: 10,
+        border: '1px solid #dfe5ea',
+        borderRadius: 10,
+        background: '#f7f9fa',
+      } : undefined}
     >
-      <div>
+      <div style={fieldStyle(projectWidth)}>
         {showLabels && (
-          <Text
-            type="secondary"
-            style={{
-              display: 'block',
-              fontSize: 11,
-              marginBottom: 5,
-              fontWeight: 500,
-            }}
-          >
-            PROJECT
+          <Text type="secondary" style={labelStyle}>
+            <ProjectOutlined /> PROJECT
           </Text>
         )}
-
         <Select
-          value={
-            selectedProject || undefined
-          }
+          aria-label="Filter by project"
+          value={selectedProject || undefined}
+          optionLabelProp="label"
           onChange={onProjectChange}
           options={projectOptions}
-          style={{
-            width: projectWidth,
-          }}
+          style={selectStyle(projectWidth)}
           placeholder={projectPlaceholder}
-          suffixIcon={<FilterOutlined />}
+          suffixIcon={showSearch ? <SearchOutlined /> : <FilterOutlined />}
           loading={loading}
           showSearch={showSearch}
           optionFilterProp="label"
@@ -219,37 +168,22 @@ const ProjectSprintFilters = ({
         />
       </div>
 
-      <div>
+      <div style={fieldStyle(sprintWidth)}>
         {showLabels && (
-          <Text
-            type="secondary"
-            style={{
-              display: 'block',
-              fontSize: 11,
-              marginBottom: 5,
-              fontWeight: 500,
-            }}
-          >
-            SPRINT
+          <Text type="secondary" style={labelStyle}>
+            <FlagOutlined /> SPRINT
           </Text>
         )}
-
         <Select
-          value={
-            selectedSprint || undefined
-          }
+          aria-label="Filter by sprint"
+          value={selectedSprint || undefined}
+          optionLabelProp="label"
           onChange={onSprintChange}
           options={sprintOptions}
-          style={{
-            width: sprintWidth,
-          }}
-          placeholder={
-            selectedProject
-              ? sprintPlaceholder
-              : 'Select Project First'
-          }
+          style={selectStyle(sprintWidth)}
+          placeholder={selectedProject ? sprintPlaceholder : 'Select a project first'}
           disabled={!selectedProject}
-          suffixIcon={<FilterOutlined />}
+          suffixIcon={showSearch ? <SearchOutlined /> : <FilterOutlined />}
           loading={loading}
           showSearch={showSearch}
           optionFilterProp="label"
@@ -258,39 +192,22 @@ const ProjectSprintFilters = ({
       </div>
 
       {showDateRange && (
-        <div>
+        <div style={fieldStyle(dateRangeWidth)}>
           {showLabels && (
-            <Text
-              type="secondary"
-              style={{
-                display: 'block',
-                fontSize: 11,
-                marginBottom: 5,
-                fontWeight: 500,
-              }}
-            >
-              DATE RANGE
+            <Text type="secondary" style={labelStyle}>
+              <CalendarOutlined /> DATE RANGE
             </Text>
           )}
-
           <DatePicker.RangePicker
+            aria-label="Filter by date range"
             value={dateRange}
             onChange={(dates) =>
-              onDateRangeChange?.(
-                dates
-                  ? [dates[0]!, dates[1]!]
-                  : null,
-              )
+              onDateRangeChange?.(dates ? [dates[0]!, dates[1]!] : null)
             }
             format="DD MMM YYYY"
-            placeholder={[
-              'Start Date',
-              'End Date',
-            ]}
+            placeholder={['Start date', 'End date']}
             size="middle"
-            style={{
-              width: dateRangeWidth,
-            }}
+            style={{ ...selectStyle(dateRangeWidth), width: dateRangeWidth }}
           />
         </div>
       )}

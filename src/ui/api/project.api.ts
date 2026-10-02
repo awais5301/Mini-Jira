@@ -1,4 +1,5 @@
 import { apiClient } from './client'
+import type { Project } from '../types/common'
 
 const getProjects = async () => {
   const res = await apiClient('/project')
@@ -9,11 +10,15 @@ const getProjects = async () => {
 const createProject = async (data: {
   Tittle: string
   subtittle: string
-}) => {
-  return await apiClient('/project', {
+}): Promise<{ message: string; proj: Project }> => {
+  return apiClient('/project', {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
-
-export { createProject, getProjects }
+const deleteProject = async (id: string) => {
+  return apiClient(`/project/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+export { createProject, getProjects , deleteProject}

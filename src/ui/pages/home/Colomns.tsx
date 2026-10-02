@@ -19,32 +19,21 @@ import {
 
 import Card from '../../components/issue/Card'
 import type { Issue } from '../../types/issue'
+import type { IssueStatus } from '../../types/common'
 import type { DragEvent } from 'react'
 
 const { Text } = Typography
 
-// ======================================================
-// STATUS
-// ======================================================
-
-type Status =
-  | 'To Do'
-  | 'In Progress'
-  | 'In Review'
-  | 'Done'
-
-// ======================================================
-// PROPS
-// ======================================================
 
 interface Props {
   head: string
-  status: Status
+  status: IssueStatus
   cards: Issue[]
+  visibleCount: number
 
   onDrop: (
     cardId: string,
-    newStatus: Status,
+    newStatus: IssueStatus,
   ) => Promise<void>
 
   remove: (
@@ -56,14 +45,12 @@ interface Props {
   currentSprint?: string
 }
 
-// ======================================================
-// COMPONENT
-// ======================================================
 
 const Colomns = ({
   head,
   status,
   cards,
+  visibleCount,
   onDrop,
   remove,
   onEdit,
@@ -75,17 +62,11 @@ const Colomns = ({
   const [isDropping, setIsDropping] =
     useState(false)
 
-  // ======================================================
-  // FILTER CARDS
-  // ======================================================
-
   const columnCards = cards.filter(
     (card) => card.status === status,
   )
+  const visibleCards = columnCards.slice(0, visibleCount)
 
-  // ======================================================
-  // STATUS CONFIG
-  // ======================================================
 
   const statusConfig = {
     'To Do': {
@@ -114,10 +95,6 @@ const Colomns = ({
   } as const
 
   const config = statusConfig[status]
-
-  // ======================================================
-  // DROP
-  // ======================================================
 
   const handleDrop = async (
     e: DragEvent<HTMLDivElement>,
@@ -150,9 +127,6 @@ const Colomns = ({
     }
   }
 
-  // ======================================================
-  // DRAG OVER
-  // ======================================================
 
   const handleDragOver = (
     e: DragEvent<HTMLDivElement>,
@@ -164,9 +138,6 @@ const Colomns = ({
     }
   }
 
-  // ======================================================
-  // UI
-  // ======================================================
 
   return (
     <div
@@ -224,10 +195,6 @@ const Colomns = ({
           },
         }}
 
-        // ==================================================
-        // HEADER
-        // ==================================================
-
         title={
           <Flex
             align="center"
@@ -236,13 +203,12 @@ const Colomns = ({
               width: '100%',
             }}
           >
-            {/* LEFT SIDE */}
+
 
             <Flex
               align="center"
               gap={10}
             >
-              {/* STATUS DOT */}
 
               <span
                 style={{
@@ -258,7 +224,7 @@ const Colomns = ({
                 }}
               />
 
-              {/* STATUS */}
+
 
               <Text
                 strong
@@ -271,7 +237,7 @@ const Colomns = ({
                 {head}
               </Text>
 
-              {/* STATUS ICON */}
+
 
               <span
                 style={{
@@ -284,7 +250,6 @@ const Colomns = ({
               </span>
             </Flex>
 
-            {/* COUNT */}
 
             <div
               style={{
@@ -312,9 +277,6 @@ const Colomns = ({
           </Flex>
         }
       >
-        {/* ==================================================
-            DROP OVERLAY
-        ================================================== */}
 
         {isDropping && (
           <div
@@ -379,9 +341,7 @@ const Colomns = ({
           </div>
         )}
 
-        {/* ==================================================
-            EMPTY STATE
-        ================================================== */}
+
 
         {columnCards.length === 0 ? (
           <div
@@ -448,9 +408,6 @@ const Colomns = ({
             </div>
           </div>
         ) : (
-          /* ==================================================
-             CARDS
-          ================================================== */
 
           <Space
             orientation="vertical"
@@ -459,8 +416,8 @@ const Colomns = ({
               width: '100%',
             }}
           >
-            {columnCards.map(
-              (card) => (
+            {visibleCards.map((card) => (
+              // console.log(Card)
                 <Card
                   key={card._id}
                   id={card._id}
@@ -478,12 +435,12 @@ const Colomns = ({
                   sprint={
                     card.sprint
                   }
+                  createdBy={card.createdBy}
                   currentSprint={
                     currentSprint
                   }
                 />
-              ),
-            )}
+            ))}
           </Space>
         )}
       </AntCard>

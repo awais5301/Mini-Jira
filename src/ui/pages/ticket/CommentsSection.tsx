@@ -14,6 +14,7 @@ import {
   SendOutlined,
   UserOutlined,
 } from '@ant-design/icons'
+import { avatarWithFallback } from '../../utils/avatar'
 
 const { Text, Title } = Typography
 const { TextArea } = Input
@@ -110,12 +111,10 @@ const CommentsSection = ({
               <div className="flex items-start gap-3">
                 <Avatar
                   size={36}
-                  src={
-                    comment?.createdBy?.Avatar &&
-                    comment.createdBy.Avatar.trim() !== ''
-                      ? comment.createdBy.Avatar
-                      : defaultAvatar
-                  }
+                  src={avatarWithFallback(
+                    comment?.createdBy?.Avatar,
+                    defaultAvatar,
+                  )}
                   icon={<UserOutlined />}
                   className="shrink-0"
                 />

@@ -10,7 +10,7 @@ import {
 import {
   filterIssuesBySprint,
   getSelectedSprint,
-} from '../../functions/projectsprint.function'
+} from '../../utils/projectSprint'
 import type {
   Issue,
   Sprint,
@@ -138,8 +138,8 @@ const SprintBurndownChart = ({
 
     if (selectedSprint === 'all') {
       return {
-        ...baseOptions,
-        colors: COLORS,
+...baseOptions,
+colors: COLORS,
         xaxis: {
           categories:
             allSprintsData.categories,
@@ -167,8 +167,8 @@ const SprintBurndownChart = ({
           },
         },
         legend: {
-          position: 'top',
-          horizontalAlign: 'left',
+          position: 'bottom',
+          horizontalAlign: 'center',
         },
       }
     }
@@ -328,7 +328,7 @@ const SprintBurndownChart = ({
               </Text>
             </div>
 
-            <ReactApexChart
+<ReactApexChart
               options={options}
               series={allSprintSeries}
               type="line"
@@ -394,7 +394,7 @@ const SprintBurndownChart = ({
             </Text>
           </div>
 
-          <ReactApexChart
+<ReactApexChart
             options={options}
             series={singleSprintSeries}
             type="line"

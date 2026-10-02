@@ -2,17 +2,22 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Dayjs } from 'dayjs'
 
 import { getIssues } from '../../api/issue.api'
-import { getId, getSprintOptions, filterIssuesByProjectAndSprint } from '../../functions/projectsprint.function'
+import {
+  getId,
+  filterIssuesByProjectAndSprint,
+  sortSprintsByDate,
+} from '../../utils/projectSprint'
 import type { Issue, Project, Sprint } from '../../types/common'
 import TimelineView from './TimelineView'
 import getTimelineChartOptions from './timelineChartOptions'
+import LoadingScreen from '../../components/LoadingScreen'
 
 const TimeLineChart = () => {
   const [issues, setIssues] = useState<Issue[]>([])
   const [selectedProject, setSelectedProject] = useState('')
   const [selectedSprint, setSelectedSprint] = useState('')
   const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const loadIssues = async () => {
@@ -75,32 +80,23 @@ const TimeLineChart = () => {
       if (sprint._id) sprintMap.set(String(sprint._id), sprint)
     })
 
-    return Array.from(sprintMap.values()).sort(
-      (first, second) =>
-        new Date(second.startDate || 0).getTime() -
-        new Date(first.startDate || 0).getTime(),
-    )
+    return sortSprintsByDate(Array.from(sprintMap.values()), 'descending')
   }, [issues, selectedProject])
 
-  const sprintOptions = useMemo(
-    () => getSprintOptions(projectSprints, false),
-    [projectSprints],
-  )
-
   useEffect(() => {
-    if (!sprintOptions.length) {
+    if (!projectSprints.length) {
       setSelectedSprint('')
       return
     }
 
-    const sprintExists = sprintOptions.some(
-      (sprint) => sprint.value === selectedSprint,
+    const sprintExists = projectSprints.some(
+      (sprint) => String(sprint._id) === selectedSprint,
     )
 
     if (!selectedSprint || !sprintExists) {
-      setSelectedSprint(sprintOptions[sprintOptions.length - 1].value)
+      setSelectedSprint(String(projectSprints[projectSprints.length - 1]._id))
     }
-  }, [sprintOptions, selectedSprint])
+  }, [projectSprints, selectedSprint])
 
   const handleProjectChange = (projectId: string) => {
     setSelectedProject(projectId)
@@ -136,7 +132,7 @@ const TimeLineChart = () => {
     projects.find((project) => String(project._id) === String(selectedProject))?.Tittle ||
     'Project'
   const selectedSprintName =
-    sprintOptions.find((sprint) => sprint.value === selectedSprint)?.label ||
+    projectSprints.find((sprint) => String(sprint._id) === selectedSprint)?.name ||
     'Sprint Timeline'
 
   const series = useMemo(
@@ -161,6 +157,8 @@ const TimeLineChart = () => {
     ],
     [filteredIssues],
   )
+
+  if (loading) return <LoadingScreen />
 
   return (
     <TimelineView
